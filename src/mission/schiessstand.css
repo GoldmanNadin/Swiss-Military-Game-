@@ -1,0 +1,33 @@
+/* Alpenwacht – Missionsanzeige Schiessstand (passend zum Prototyp-HUD in style.css) */
+.ms-karte [hidden],.ms-dialog[hidden]{display:none!important}
+.ms-karte{position:absolute;right:24px;bottom:200px;width:300px;padding:16px 18px;background:#122326ed;border:1px solid #ffffff25;border-radius:8px;transition:border-color .3s}
+.ms-karte.ms-feuer{border-color:#c8302b}
+.ms-karte h2{margin:4px 0 10px;font-size:16px;font-weight:500}
+.ms-schritte{display:flex;gap:4px;margin:0 0 10px;padding:0;list-style:none}
+.ms-schritte li{flex:1;padding:5px 0;text-align:center;font-size:10px;letter-spacing:.5px;color:#91a7a0;background:#ffffff08;border:1px solid #ffffff18;border-radius:3px}
+.ms-schritte li.erledigt{color:#c6df99;border-color:#c6df9955}
+.ms-schritte li.aktiv{color:#182522;background:#c6df99;border-color:#c6df99}
+.ms-naechster{margin:0 0 10px;display:grid;gap:3px;font-size:12.5px;line-height:1.45;color:#e3ebdc}
+.ms-naechster b{font-size:10px;letter-spacing:2px;color:#afc1b9;font-weight:500}
+.ms-werte{display:flex;gap:16px}
+.ms-werte div{display:grid;gap:3px}
+.ms-werte b{font-size:17px;font-weight:500}
+.ms-werte .ms-knapp b{color:#ff8a5c}
+.ms-listentitel{margin:12px 0 4px}
+.ms-liste{margin:0;padding:0;list-style:none;max-height:150px;overflow:auto;font-size:11.5px}
+.ms-liste li{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;padding:3px 0;border-bottom:1px solid #ffffff12;color:#d6e3dc}
+.ms-liste li.ms-fehlschuss,.ms-liste li.ms-nicht_geschossen,.ms-liste li.ms-fremdscheibe{color:#d9a48e}
+.ms-dialog{position:absolute;top:110px;left:50%;transform:translateX(-50%);width:min(500px,calc(100vw - 680px));min-width:300px;padding:20px 24px;background:#101e21f2;border:1px solid #ffffff30;border-left:4px solid #c6df99;border-radius:8px;box-shadow:0 10px 40px #0006}
+.ms-dialog[data-art=nicht-bestanden]{border-left-color:#e0785a}
+.ms-dialog h2{margin:6px 0 8px;font-size:22px;font-weight:500}
+.ms-dialog[data-art=bestanden] h2{color:#c6df99}
+.ms-dialog[data-art=nicht-bestanden] h2{color:#f0a184}
+.ms-dialog p{font-size:13px;color:#d6e3dc;margin:0 0 12px}
+.ms-ergebnis table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px}
+.ms-ergebnis td{padding:4px 0;border-bottom:1px solid #ffffff15;color:#d6e3dc}
+.ms-ergebnis td:last-child{text-align:right}
+.ms-aktionen{display:flex;gap:8px}
+.ms-aktionen button{padding:9px 14px;font-size:12px}
+.ms-aktionen .ms-primaer{background:#c6df99;color:#182522;border-color:#c6df99}
+@media(max-width:1100px){.ms-dialog{width:min(460px,calc(100vw - 40px));top:auto;bottom:240px}}
+@media(max-width:800px){.ms-karte{width:200px;right:10px;bottom:auto;top:240px;padding:10px}.ms-liste,.ms-listentitel{display:none}.ms-werte{gap:8px}.ms-werte b{font-size:14px}}
