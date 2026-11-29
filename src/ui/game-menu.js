@@ -1,4 +1,5 @@
-import { emit } from '../core/events.js';
+import { emit, on } from '../core/events.js';
+import { closeUiOverlay, openUiOverlay } from './overlay.js';
 import { loadSettings, saveSettings } from './settings.js';
 import './game-menu.css';
 
@@ -70,10 +71,11 @@ export function createGameMenu({
       <section data-screen="main">
         <p class="menu-eyebrow">ALPENWACHT · EINSATZZENTRALE</p>
         <h1>Bereit für den Dienst.</h1>
-        <p>Wähle einen Bereich. Training startet die Grundausbildung am Schiessstand.</p>
+        <p>Wähle einen Bereich oder beginne eine geführte Ausbildung.</p>
         <div class="menu-main-actions">
           <button data-action="play" class="menu-primary">Spielen</button>
-          <button data-action="training">Training <small>Grundausbildung am Schiessstand</small></button>
+          <button data-mission-id="schiessstand">Schiessstand <small>Grundausbildung mit Wertung</small></button>
+          <button data-mission-id="tutorial">Tutorial <small>Steuerung lernen und zum Schiessstand finden</small></button>
           <button data-open="roles">Rollenübersicht</button>
           <button data-open="controls">Steuerung</button>
           <button data-open="settings">Einstellungen</button>
@@ -140,6 +142,16 @@ export function createGameMenu({
         <button data-action="back">Zurück</button>
       </section>
 
+      <section data-screen="result" hidden>
+        <p class="menu-eyebrow">MISSIONSBERICHT</p>
+        <h2 id="mission-result-title">Mission beendet</h2>
+        <p id="mission-result-summary"></p>
+        <div class="menu-stack">
+          <button data-action="result-resume" class="menu-primary">Weiter spielen</button>
+          <button data-action="result-main">Zum Hauptmenü</button>
+        </div>
+      </section>
+
       <p class="menu-error" role="status"></p>
     </main>
   `;
@@ -151,6 +163,8 @@ export function createGameMenu({
   const controlList = root.querySelector('#control-list');
   const form = root.querySelector('#settings-form');
   const settingsStatus = root.querySelector('#settings-status');
+  const resultTitle = root.querySelector('#mission-result-title');
+  const resultSummary = root.querySelector('#mission-result-summary');
   let screen = 'main';
   let parentScreen = 'main';
   let currentRole = 0;
@@ -165,6 +179,7 @@ export function createGameMenu({
     screen = nextScreen;
     if (['controls', 'settings', 'roles'].includes(nextScreen)) parentScreen = parent;
     root.hidden = false;
+    openUiOverlay('game-menu');
     screens.forEach((element) => { element.hidden = element.dataset.screen !== nextScreen; });
     error.textContent = '';
     root.querySelector(`[data-screen="${nextScreen}"] button`)?.focus();
@@ -174,6 +189,7 @@ export function createGameMenu({
   async function enterGame(missionId) {
     const origin = screen;
     error.textContent = '';
+    closeUiOverlay('game-menu');
     root.hidden = true;
     screen = null;
     setPaused(false);
@@ -210,13 +226,40 @@ export function createGameMenu({
     root.querySelector('#volume-value').textContent = `${settings.volume} %`;
   }
 
+  function showMissionResult(result, aborted = false) {
+    const missionName = result?.missionId === 'tutorial' ? 'Tutorial' : 'Schiessstand';
+    if (aborted) {
+      resultTitle.textContent = `${missionName} abgebrochen`;
+      resultSummary.textContent = 'Die Mission wurde beendet. Du kannst weiterspielen oder zum Hauptmenü zurückkehren.';
+    } else {
+      const bestanden = result?.bestanden !== false;
+      resultTitle.textContent = bestanden ? `${missionName} abgeschlossen` : `${missionName} nicht bestanden`;
+      const hasScore = Number.isFinite(result?.punkte) && Number.isFinite(result?.maxPunkte);
+      resultSummary.textContent = hasScore
+        ? `Ergebnis: ${result.punkte} von ${result.maxPunkte} Punkten.`
+        : 'Die Mission ist abgeschlossen.';
+    }
+    show('result');
+  }
+
+  on('mission:completed', (result) => showMissionResult(result));
+  on('mission:aborted', (result) => {
+    if (['neu_gestartet', 'andere_mission', 'menue'].includes(result?.grund)) return;
+    showMissionResult(result, true);
+  });
+
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
     emit('ui:click');
     if (button.dataset.action === 'play') enterGame();
-    if (button.dataset.action === 'training') enterGame('schiessstand');
+    if (button.dataset.missionId) enterGame(button.dataset.missionId);
     if (button.dataset.action === 'resume') enterGame();
+    if (button.dataset.action === 'result-resume') enterGame();
+    if (button.dataset.action === 'result-main') {
+      emit('ui:return-to-menu');
+      show('main');
+    }
     if (button.dataset.action === 'return') {
       emit('ui:return-to-menu');
       show('main');
@@ -251,7 +294,7 @@ export function createGameMenu({
       show('pause');
     } else if (['controls', 'settings', 'roles'].includes(screen)) {
       show(parentScreen);
-    } else if (screen === 'pause') {
+    } else if (screen === 'pause' || screen === 'result') {
       enterGame();
     }
   });
@@ -260,12 +303,14 @@ export function createGameMenu({
   renderControls();
   renderFooter();
   onSettingsChange(settings);
+  openUiOverlay('game-menu');
   setPaused(true);
 
   return {
     handlePointerPause(isPaused) {
       if (isPaused && screen === null) show('pause');
       if (!isPaused && screen === 'pause') {
+        closeUiOverlay('game-menu');
         root.hidden = true;
         screen = null;
         setPaused(false);

@@ -11,11 +11,20 @@ function isDescendantOf(object, root) {
 }
 
 export class InfantryCameraController {
-  constructor({ camera, scene, canvas, player, onPauseChange, onPerspectiveChange }) {
+  constructor({
+    camera,
+    scene,
+    canvas,
+    player,
+    isPaused = () => false,
+    onPauseChange,
+    onPerspectiveChange,
+  }) {
     this.camera = camera;
     this.scene = scene;
     this.canvas = canvas;
     this.player = player;
+    this.isPaused = isPaused;
     this.onPauseChange = onPauseChange;
     this.onPerspectiveChange = onPerspectiveChange;
     this.enabled = true;
@@ -71,7 +80,7 @@ export class InfantryCameraController {
       this.pitch = clamp(this.pitch + event.movementY * sensitivity * verticalDirection, -1.35, 1.35);
     });
     addEventListener('keydown', (event) => {
-      if (!this.enabled || event.repeat) return;
+      if (!this.enabled || this.isPaused() || event.repeat) return;
       if (event.code === 'KeyV') {
         this.firstPerson = !this.firstPerson;
         this.onPerspectiveChange?.(this.firstPerson);
