@@ -47,9 +47,10 @@ Konsolenfehler werden nicht ausgefiltert. Im geprüften Prototyp trat keiner auf
 Bei Push und Pull Request nach `main` führt `.github/workflows/ci.yml` aus:
 
 1. `npm ci` unter Node.js 22, mit npm-Cache
-2. `npm run build`
-3. Installation von Chromium inklusive Systembibliotheken
-4. `npm run test:smoke`
+2. `npm test` (inkl. Treffer-Regression)
+3. `npm run build`
+4. Installation von Chromium inklusive Systembibliotheken
+5. `npm run test:smoke`
 
 Schlägt ein Schritt fehl, lädt der Workflow den Playwright-Bericht (`playwright-report/` und `test-results/`) als Artifact hoch.
 
@@ -59,7 +60,7 @@ Ohne lokale Installation spielbar unter:
 
 https://goldmannadin.github.io/Swiss-Military-Game-/
 
-Ein Push auf `main` startet den Workflow «Deploy» (`.github/workflows/deploy.yml`). Er baut das Spiel, führt denselben Smoke-Test aus und lädt `dist/` erst danach als Pages-Artifact hoch. Der Job «GitHub Pages» hängt an diesem Job (`needs`). Schlägt der Build oder der Smoke-Test fehl, wird nichts veröffentlicht. Der Pull-Request-Check in «CI» prüft dieselben Befehle, veröffentlicht aber nicht.
+Ein Push auf `main` startet den Workflow «Deploy» (`.github/workflows/deploy.yml`). Er baut das Spiel, führt denselben Smoke-Test aus und lädt `dist/` erst danach als Pages-Artifact hoch. Der Job «GitHub Pages» hängt an diesem Job (`needs`). Schlägt der Build oder der Smoke-Test fehl, wird nichts veröffentlicht. Der Pull-Request-Check in «CI» prüft zusätzlich `npm test` und veröffentlicht nicht.
 
 Nach dem Push dauert das meist wenige Minuten. Die ausgelieferte Kopie kann danach noch etwa eine Minute hinter dem grünen Deploy-Lauf liegen.
 
