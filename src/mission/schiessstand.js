@@ -14,11 +14,11 @@ import { createSchiessstandAnlage, standPosition, scheibenId, LAYOUT, istSchiess
 import { registerTarget } from '../gameplay/targets.js';
 import { createSchiessstandLogik, ZUSTAND, ZONEN, SCHUETZENROLLE } from './schiessstand-logik.js';
 import { createSchiessstandPanel } from './schiessstand-panel.js';
+import { createZielmarkierung } from './zielmarkierung.js';
+import { TUTORIAL_ID } from './tutorial-logik.js';
 
 export const MISSION_ID = 'schiessstand';
 export const EIGENER_STAND = 3;
-// Hilfsgeometrie (Zielmarkierung) liegt auf eigener Ebene, damit Raycasts (Treffer, Kamera) sie ignorieren.
-const EBENE_MARKIERUNG = 1;
 const INFANTERIE = new Set(['Rekrut', 'Ausbilder']);
 
 function hinweis(text) {
@@ -29,22 +29,6 @@ function hinweis(text) {
   }, 0);
 }
 
-function createZielmarkierung() {
-  const g = new T.Group();
-  g.layers.set(EBENE_MARKIERUNG);
-  const mat = new T.MeshBasicMaterial({ color: 0xe9d58b });
-  const pfeil = new T.Mesh(new T.ConeGeometry(0.32, 0.7, 4), mat);
-  pfeil.rotation.x = Math.PI;
-  pfeil.layers.set(EBENE_MARKIERUNG);
-  g.add(pfeil);
-  const ring = new T.Mesh(new T.TorusGeometry(0.6, 0.05, 6, 32), mat);
-  ring.rotation.x = Math.PI / 2;
-  ring.position.y = -2.1;
-  ring.layers.set(EBENE_MARKIERUNG);
-  g.add(ring);
-  return { g, ring };
-}
-
 /**
  * @param {object} o
  * @param {T.Scene} o.scene
@@ -53,7 +37,6 @@ function createZielmarkierung() {
 export function initSchiessstand({ scene, camera }) {
   const anlage = createSchiessstandAnlage();
   scene.add(anlage.group);
-  camera.layers.enable(EBENE_MARKIERUNG);
 
   // Nach clearTargets() im Neustart von src.js erneut aufrufen.
   function zieleRegistrieren() {
@@ -198,9 +181,12 @@ export function initSchiessstand({ scene, camera }) {
     }
   }
 
-  const markierung = createZielmarkierung();
-  scene.add(markierung.g);
-  let zeit = 0;
+  const markierung = createZielmarkierung({ scene, camera });
+  // Während des Tutorials (#12) führt dessen eigene Markierung; keine doppelten Pfeile.
+  let tutorialAktiv = false;
+  on('mission:zustand', (p) => {
+    if (p?.missionId === TUTORIAL_ID) tutorialAktiv = !!p.laeuft;
+  });
   let letzterText = '';
   let letzteSekunde = null;
   let letzteRolle = null;
@@ -208,7 +194,6 @@ export function initSchiessstand({ scene, camera }) {
   function update(dt, spielerPosition, aktuelleRolle) {
     spieler.copy(spielerPosition);
     rolle = aktuelleRolle;
-    zeit += dt;
     logik.tick(dt);
     anlage.update(dt);
     anlage.ausbilder.visible = rolle !== 'Ausbilder';
@@ -216,10 +201,10 @@ export function initSchiessstand({ scene, camera }) {
     const z = zustand;
     const zuStand = z.zustand === ZUSTAND.BEREITSCHAFT && rolle === SCHUETZENROLLE;
     const ziel = zuStand ? stand : ausbilderPos;
-    markierung.g.visible = INFANTERIE.has(rolle) && z.zustand !== ZUSTAND.SCHIESSEN && z.zustand !== ZUSTAND.EINWEISUNG;
-    markierung.g.position.set(ziel.x, 2.6 + Math.sin(zeit * 3) * 0.15, ziel.z);
-    markierung.g.rotation.y += dt * 1.5;
-    markierung.ring.visible = zuStand;
+    const sichtbar =
+      !tutorialAktiv && INFANTERIE.has(rolle) && z.zustand !== ZUSTAND.SCHIESSEN && z.zustand !== ZUSTAND.EINWEISUNG;
+    markierung.setZiel(sichtbar ? ziel : null, { ring: zuStand });
+    markierung.update(dt, spieler);
 
     const text = naechsterSchritt(z);
     const sekunde = z.restzeit === null ? null : Math.ceil(z.restzeit);
