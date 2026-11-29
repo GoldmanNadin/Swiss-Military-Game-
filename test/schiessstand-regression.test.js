@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { captureShotEvents, createRange } from '../fixtures/schiessstand-range.js';
+import * as T from 'three';
+import { captureShotEvents, createRange, crosshairError } from '../fixtures/schiessstand-range.js';
 
 const DISTANCES = [10, 25, 50];
 const MODES = [
@@ -34,6 +35,8 @@ for (const distance of DISTANCES) {
       try {
         const aimError = range.aimError();
         assert.ok(aimError < 0.05, `Fadenkreuz liegt ${aimError.toFixed(3)} m neben der Scheibenmitte`);
+        assert.equal(range.player.visible, !mode.firstPerson);
+        assert.equal(range.controller.viewRifle.visible, mode.firstPerson);
 
         const shotId = range.fire();
         assert.ok(shotId, 'Schuss wurde von der Kadenzsperre verworfen');
@@ -63,3 +66,70 @@ for (const distance of DISTANCES) {
     });
   }
 }
+
+for (const distance of DISTANCES) {
+  test(`${distance} m Third ohne Neigung: Fadenkreuz bleibt nahe der Augenhöhe`, () => {
+    const range = createRange({ distance, firstPerson: false, level: true });
+    try {
+      assert.equal(range.controller.pitch, 0);
+      assert.equal(range.player.visible, true);
+      assert.ok(range.player.getObjectByName('Sturmgewehr'), 'Die Figur trägt ein Gewehr');
+
+      const origin = range.camera.getWorldPosition(new T.Vector3());
+      const direction = new T.Vector3(0, 0, -1).applyQuaternion(range.camera.quaternion);
+      const along = (-distance - origin.z) / direction.z;
+      const heightAtTarget = origin.y + direction.y * along;
+      const verticalError = Math.abs(heightAtTarget - 1.65);
+      assert.ok(
+        verticalError < 0.25,
+        `Strahl liegt ${verticalError.toFixed(2)} m neben der Augenhöhe (alte Kamera: 0,70 m)`,
+      );
+    } finally {
+      range.dispose();
+    }
+  });
+}
+
+test('Third-Person-Anschlag zeigt die Figur und richtet den Lauf nach dem Blick', () => {
+  const range = createRange({ distance: 25, firstPerson: false, level: true });
+  try {
+    for (let step = 0; step < 8; step += 1) range.controller.update(1);
+    const haltungen = range.player.userData.visual.userData.haltungen;
+    assert.equal(haltungen.anschlag.visible, true, 'Gewehr im Anschlag, auch ohne Zieltaste');
+    range.controller.aiming = true;
+    for (let step = 0; step < 24; step += 1) range.controller.update(1);
+    assert.equal(haltungen.anschlag.visible, true);
+    assert.equal(haltungen.stehen.visible, false);
+    assert.equal(range.player.visible, true);
+
+    const rifle = haltungen.anschlag.getObjectByName('Sturmgewehr');
+    rifle.updateWorldMatrix(true, true);
+    const barrel = new T.Vector3(0, 0, -1).applyQuaternion(rifle.getWorldQuaternion(new T.Quaternion()));
+    const view = new T.Vector3(0, 0, -1).applyQuaternion(range.camera.quaternion);
+    assert.ok(barrel.dot(view) > 0.98, `Lauf weicht vom Blick ab (${barrel.dot(view).toFixed(3)})`);
+  } finally {
+    range.dispose();
+  }
+});
+
+test('Ego-Anschlag legt Diopter und Korn auf die Sichtachse', () => {
+  const range = createRange({ distance: 25, firstPerson: true, level: true });
+  try {
+    assert.equal(range.player.visible, false);
+    assert.equal(range.controller.viewRifle.name, 'Sturmgewehr');
+    assert.equal(range.controller.viewRifle.visible, true);
+    range.controller.aiming = true;
+    for (let step = 0; step < 24; step += 1) range.controller.update(1);
+    range.camera.updateMatrixWorld(true);
+
+    for (const name of ['diopter', 'korn']) {
+      const point = range.controller.viewRifle.localToWorld(
+        range.controller.viewRifle.userData.anker[name].clone(),
+      );
+      const error = crosshairError(range.camera, point);
+      assert.ok(error < 0.02, `${name} liegt ${error.toFixed(3)} m neben der Sichtachse`);
+    }
+  } finally {
+    range.dispose();
+  }
+});
