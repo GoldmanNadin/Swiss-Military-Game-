@@ -2,6 +2,15 @@ import * as T from 'three';
 import './style.css';
 import { InfantryCameraController } from './src/gameplay/infantry-camera.js';
 import { createInfantryVisual } from './src/gameplay/infantry-visual.js';
+import {
+  boardingPrompt,
+  canDisembark,
+  chooseExitSpot,
+  denyText,
+  nearestBoardable,
+} from './src/gameplay/vehicle-boarding.js';
+import { createFahrzeugMesh, createHelikopterMesh } from './src/gameplay/vehicle-mesh.js';
+import { emit } from './src/core/events.js';
 import { ShootingSystem } from './src/gameplay/shooting.js';
 import { clearTargets } from './src/gameplay/targets.js';
 import { createCombatHud } from './src/ui/combat-hud.js';
@@ -123,23 +132,14 @@ let recruits = [];
 function model() {
   player.clear();
   rotor = null;
-  const visual = role < 2 ? createInfantryVisual(role) : new T.Group();
-  if (role >= 2) visual.name = 'Spieler-Darstellung';
+  const visual = role < 2
+    ? createInfantryVisual(role)
+    : role === 2
+      ? createFahrzeugMesh()
+      : createHelikopterMesh();
   player.add(visual);
   player.userData.visual = visual;
-  if (role === 2) {
-    box(2, 1.1, 3.7, 0x4c6346, 0, 1, 0, visual);
-    box(1.7, 0.9, 1.8, 0x829992, 0, 1.9, -0.2, visual);
-    for (const x of [-1.1, 1.1]) {
-      for (const z of [-1.2, 1.2]) box(0.5, 0.85, 0.85, 0x24332d, x, 0.6, z, visual);
-    }
-  } else if (role > 2) {
-    box(2.5, 1.7, 4.5, 0x506657, 0, 1.3, 0, visual);
-    box(2, 1.2, 1.4, 0x91bac1, 0, 1.5, -2, visual);
-    box(0.5, 0.6, 5, 0x506657, 0, 1.4, 4, visual);
-    rotor = box(12, 0.12, 0.3, 0x283c38, 0, 2.5, 0, visual);
-    for (const x of [-1.5, 1.5]) box(0.15, 0.15, 5, 0x263c37, x, 0.1, 0, visual);
-  }
+  rotor = visual.userData.rotor ?? null;
 }
 
 function note(text) {
@@ -193,9 +193,35 @@ const shooting = new ShootingSystem({
   },
 });
 
-function choose(nextRole) {
+const HELI_PARK_Y = 0.2;
+const boardingHint = document.createElement('div');
+boardingHint.id = 'boarding-hint';
+boardingHint.hidden = true;
+document.body.append(boardingHint);
+
+function parkVehicle(id, typ, roleIndex, x, z, yaw) {
+  const mesh = typ === 'helikopter' ? createHelikopterMesh() : createFahrzeugMesh();
+  mesh.position.set(x, typ === 'helikopter' ? HELI_PARK_Y : 0, z);
+  mesh.rotation.y = yaw;
+  scene.add(mesh);
+  return { id, typ, role: roleIndex, mesh, home: { x, z, yaw } };
+}
+
+const vehicles = [
+  parkVehicle('gelaendewagen-1', 'fahrzeug', 2, -8, 28, 0.4),
+  parkVehicle('helikopter-1', 'helikopter', 3, 28, 25, Math.PI),
+];
+let occupied = null;
+let dismountRole = 0;
+let planarSpeed = 0;
+
+function vehiclePoint(vehicle) {
+  return { x: vehicle.mesh.position.x, z: vehicle.mesh.position.z };
+}
+
+function applyRole(nextRole) {
   role = nextRole;
-  player.position.y = nextRole === 3 ? 8 : 0;
+  if (nextRole < 2) player.position.y = 0;
   model();
   cameraController.setEnabled(role < 2);
   combatHud.setInfantryEnabled(role < 2);
@@ -211,17 +237,127 @@ function choose(nextRole) {
     'Überfliege die goldene Aufklärungszone',
   ][nextRole];
   note([
-    'Klick aktiviert den Mausblick. RMT zielt, LMT feuert, V wechselt die Perspektive.',
-    'W/S bewegt, A/D läuft seitwärts. Mit E weist du Rekruten ein.',
-    'W/S fährt, A/D lenkt.',
-    'W/S fliegt, A/D lenkt, R/F ändert die Flughöhe.',
+    'Klick aktiviert den Mausblick. RMT zielt, LMT feuert, V wechselt die Perspektive. F steigt ein.',
+    'W/S bewegt, A/D läuft seitwärts. Mit E weist du Rekruten ein. F steigt ein.',
+    'W/S fährt, A/D lenkt. F steigt im Stillstand aus.',
+    'W/S fliegt, A/D lenkt, R/F ändert die Flughöhe. Aussteigen mit F nach der Landung.',
   ][nextRole]);
+}
+
+function exitBlocked(point) {
+  const probe = new T.Box3(
+    new T.Vector3(point.x - 0.45, 0.45, point.z - 0.45),
+    new T.Vector3(point.x + 0.45, 1.85, point.z + 0.45),
+  );
+  let blocked = false;
+  scene.traverse((object) => {
+    if (blocked || !object.isMesh) return;
+    if (object === rotor) return;
+    let parent = object;
+    while (parent) {
+      if (parent === player || parent === occupied?.mesh || parent === camera) return;
+      parent = parent.parent;
+    }
+    if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+    const box = object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld);
+    if (probe.intersectsBox(box)) blocked = true;
+  });
+  return blocked;
+}
+
+function enterVehicle(vehicle) {
+  dismountRole = role < 2 ? role : dismountRole;
+  vehicle.mesh.visible = false;
+  occupied = vehicle;
+  player.position.set(vehicle.mesh.position.x, vehicle.mesh.position.y, vehicle.mesh.position.z);
+  player.rotation.y = vehicle.mesh.rotation.y;
+  planarSpeed = 0;
+  applyRole(vehicle.role);
+  emit('vehicle:entered', { vehicleId: vehicle.id, typ: vehicle.typ });
+}
+
+function leaveVehicle(spot) {
+  const vehicle = occupied;
+  const yaw = player.rotation.y;
+  vehicle.mesh.position.set(
+    player.position.x,
+    vehicle.typ === 'helikopter' ? HELI_PARK_Y : 0,
+    player.position.z,
+  );
+  vehicle.mesh.rotation.y = yaw;
+  vehicle.mesh.visible = true;
+  vehicle.mesh.updateMatrixWorld(true);
+  occupied = null;
+  applyRole(dismountRole);
+  player.position.set(spot.x, 0, spot.z);
+  cameraController.yaw = yaw;
+  planarSpeed = 0;
+  emit('vehicle:exited', { vehicleId: vehicle.id, typ: vehicle.typ });
+  note('Ausgestiegen. Klicke ins Bild für den Mausblick.');
+}
+
+function handleVehicleKey() {
+  if (role < 2) {
+    const nearby = nearestBoardable(
+      { x: player.position.x, z: player.position.z },
+      vehicles.map((vehicle) => ({ ...vehiclePoint(vehicle), vehicle })),
+    );
+    if (!nearby) return false;
+    enterVehicle(nearby.vehicle);
+    return true;
+  }
+  const check = canDisembark({
+    typ: occupied.typ,
+    speed: planarSpeed,
+    height: player.position.y,
+  });
+  if (!check.ok) {
+    note(denyText(check.reason));
+    return role !== 3;
+  }
+  const spot = chooseExitSpot(
+    { x: player.position.x, z: player.position.z },
+    player.rotation.y,
+    exitBlocked,
+  );
+  if (!spot) {
+    note(denyText('platz'));
+    return true;
+  }
+  leaveVehicle(spot);
+  return true;
+}
+
+function requestRole(index) {
+  if (index >= 2) {
+    const vehicle = vehicles.find((candidate) => candidate.role === index);
+    if (occupied === vehicle) return;
+    if (!occupied && vehicle) {
+      const near = nearestBoardable(
+        { x: player.position.x, z: player.position.z },
+        [{ ...vehiclePoint(vehicle), vehicle }],
+      );
+      if (near) {
+        enterVehicle(vehicle);
+        return;
+      }
+    }
+    note(index === 2
+      ? 'Gehe zum Geländewagen und drücke F.'
+      : 'Gehe zum Helikopter und drücke F.');
+    return;
+  }
+  if (occupied) {
+    note('Steige zuerst mit F aus.');
+    return;
+  }
+  applyRole(index);
 }
 
 names.forEach((name, index) => {
   const button = document.createElement('button');
   button.textContent = `0${index + 1}   ${name}`;
-  button.onclick = () => choose(index);
+  button.onclick = () => requestRole(index);
   document.querySelector('#roles').append(button);
 });
 
@@ -244,6 +380,18 @@ function reset() {
   player.position.set(0, 0, 35);
   cameraController.yaw = 0;
   cameraController.pitch = 0;
+  occupied = null;
+  dismountRole = 0;
+  planarSpeed = 0;
+  for (const vehicle of vehicles) {
+    vehicle.mesh.visible = true;
+    vehicle.mesh.position.set(
+      vehicle.home.x,
+      vehicle.typ === 'helikopter' ? HELI_PARK_Y : 0,
+      vehicle.home.z,
+    );
+    vehicle.mesh.rotation.y = vehicle.home.yaw;
+  }
 
   // Schiessstand (#2): Zielscheiben schiessstand-ziel-1 … 5 neu registrieren, Übung zurücksetzen
   schiessstand.reset();
@@ -253,8 +401,8 @@ function reset() {
     recruit.userData.done = false;
     recruits.push(recruit);
   }
-  choose(0);
-  note('Klicke ins Bild für den Mausblick. RMT zielt, LMT feuert, V wechselt die Perspektive.');
+  applyRole(0);
+  note('Klicke ins Bild für den Mausblick. RMT zielt, LMT feuert, V wechselt die Perspektive. F steigt ein.');
 }
 
 document.querySelector('#reset').onclick = reset;
@@ -263,8 +411,9 @@ reset();
 addEventListener('keydown', (event) => {
   if (['Space', 'ArrowUp', 'ArrowDown'].includes(event.code)) event.preventDefault();
   if (paused) return;
+  if (event.code === 'KeyF' && !event.repeat && handleVehicleKey()) return;
   keys[event.code] = true;
-  if (event.code.startsWith('Digit') && +event.key >= 1 && +event.key <= 4) choose(+event.key - 1);
+  if (event.code.startsWith('Digit') && +event.key >= 1 && +event.key <= 4) requestRole(+event.key - 1);
   if (event.code === 'KeyE' && role === 1 && hp > 0) {
     const recruit = recruits.find(
       (candidate) => !candidate.userData.done && candidate.position.distanceTo(player.position) < 10,
@@ -299,6 +448,7 @@ function frame(now) {
   const dt = Math.min((now - previous) / 1000, 0.05);
   previous = now;
 
+  const before = player.position.clone();
   if (!paused && hp > 0) {
     const speed = [10, 10, 25, 32][role];
     const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
@@ -318,7 +468,7 @@ function frame(now) {
     if (role === 3) {
       player.position.y = T.MathUtils.clamp(
         player.position.y + ((keys.KeyR ? 1 : 0) - (keys.KeyF ? 1 : 0)) * dt * 12,
-        4,
+        HELI_PARK_Y,
         55,
       );
       rotor.rotation.y += dt * 35;
@@ -328,6 +478,31 @@ function frame(now) {
         note('Aufklärung abgeschlossen! +100 Punkte');
       }
     }
+    planarSpeed = Math.hypot(player.position.x - before.x, player.position.z - before.z) / Math.max(dt, 0.001);
+  } else {
+    planarSpeed = 0;
+  }
+
+  const nearby = role < 2
+    ? nearestBoardable(
+      { x: player.position.x, z: player.position.z },
+      vehicles.filter((vehicle) => vehicle.mesh.visible).map((vehicle) => ({ ...vehiclePoint(vehicle), vehicle })),
+    )
+    : null;
+  const prompt = boardingPrompt({
+    onFoot: role < 2,
+    nearby,
+    occupied: occupied && {
+      typ: occupied.typ,
+      speed: planarSpeed,
+      height: player.position.y,
+    },
+  });
+  boardingHint.hidden = !prompt;
+  boardingHint.textContent = prompt;
+  for (const vehicle of vehicles) {
+    const parkedRotor = vehicle.mesh.userData.rotor;
+    if (parkedRotor && vehicle.mesh.visible) parkedRotor.rotation.y += dt * 8;
   }
 
   if (role < 2) {
