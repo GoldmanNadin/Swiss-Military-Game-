@@ -11,10 +11,10 @@ export const ZUSTAND = Object.freeze({
 });
 
 export const ZONEN = Object.freeze({
-  zentrum: { label: 'Zentrum', punkte: 10 },
-  innen: { label: 'Innenring', punkte: 8 },
-  aussen: { label: 'Aussenring', punkte: 5 },
-  rand: { label: 'Scheibenrand', punkte: 2 },
+  Zentrum: { label: 'Zentrum', punkte: 10 },
+  Innenring: { label: 'Innenring', punkte: 8 },
+  Aussenring: { label: 'Aussenring', punkte: 5 },
+  Scheibenrand: { label: 'Scheibenrand', punkte: 2 },
 });
 
 export const PHASEN = Object.freeze([
@@ -36,7 +36,7 @@ export const PHASEN = Object.freeze([
 
 export const BESTEHEN = Object.freeze({ minPunkte: 60, minTreffer: 7 });
 
-export const MAX_PUNKTE = PHASEN.reduce((s, p) => s + p.schuss, 0) * ZONEN.zentrum.punkte;
+export const MAX_PUNKTE = PHASEN.reduce((s, p) => s + p.schuss, 0) * ZONEN.Zentrum.punkte;
 
 export const EINWEISUNG = Object.freeze([
   {
@@ -54,8 +54,8 @@ export const EINWEISUNG = Object.freeze([
   {
     titel: 'Wertung',
     text:
-      `Zentrum ${ZONEN.zentrum.punkte}, Innenring ${ZONEN.innen.punkte}, Aussenring ${ZONEN.aussen.punkte}, ` +
-      `Scheibenrand ${ZONEN.rand.punkte} Punkte. Schüsse auf eine fremde Scheibe zählen 0. ` +
+      `Zentrum ${ZONEN.Zentrum.punkte}, Innenring ${ZONEN.Innenring.punkte}, Aussenring ${ZONEN.Aussenring.punkte}, ` +
+      `Scheibenrand ${ZONEN.Scheibenrand.punkte} Punkte. Schüsse auf eine fremde Scheibe zählen 0. ` +
       `Bestanden mit mindestens ${BESTEHEN.minPunkte} von ${MAX_PUNKTE} Punkten und mindestens ${BESTEHEN.minTreffer} Treffern.`,
   },
 ]);
@@ -220,7 +220,7 @@ export function createSchiessstandLogik({ eigeneScheibe, onChange = () => {} }) 
         distance: payload.distance ?? null,
       });
     }
-    const zone = payload.zone in ZONEN ? payload.zone : 'rand';
+    const zone = payload.zone in ZONEN ? payload.zone : 'Scheibenrand';
     return schussVerbuchen({
       shotId: payload.shotId,
       ergebnis: 'treffer',

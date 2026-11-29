@@ -8,7 +8,7 @@ import {
   MAX_PUNKTE,
 } from '../src/mission/schiessstand-logik.js';
 
-const SCHEIBE = 'schiessstand-scheibe-3';
+const SCHEIBE = 'schiessstand-ziel-3';
 let nextShot = 1;
 const hit = (zone, targetId = SCHEIBE, extra = {}) => ({
   shotId: `t-${nextShot++}`,
@@ -34,12 +34,12 @@ function bisFeuerFrei() {
 test('Ablauf: Einweisung → Phase 1 → Phase 2 → Auswertung bestanden', () => {
   const m = bisFeuerFrei();
   assert.equal(m.zustand.phase.id, 'praezision');
-  for (let i = 0; i < 5; i++) m.treffer(hit('zentrum'));
+  for (let i = 0; i < 5; i++) m.treffer(hit('Zentrum'));
   assert.equal(m.zustand.zustand, ZUSTAND.BEREITSCHAFT);
   assert.equal(m.zustand.phaseIndex, 1);
   assert.ok(m.bereitMelden({ rolle: 'Rekrut', amStand: true }).ok);
   assert.equal(m.zustand.restzeit, PHASEN[1].zeitlimit);
-  for (let i = 0; i < 5; i++) m.treffer(hit('innen'));
+  for (let i = 0; i < 5; i++) m.treffer(hit('Innenring'));
   const z = m.zustand;
   assert.equal(z.zustand, ZUSTAND.AUSWERTUNG);
   assert.equal(z.ergebnis.punkte, 5 * 10 + 5 * 8);
@@ -50,7 +50,7 @@ test('Ablauf: Einweisung → Phase 1 → Phase 2 → Auswertung bestanden', () =
 
 test('Doppelte shotId wird nur einmal gezählt', () => {
   const m = bisFeuerFrei();
-  const h = hit('zentrum');
+  const h = hit('Zentrum');
   assert.equal(m.treffer(h).gewertet, true);
   assert.equal(m.treffer(h).grund, 'duplikat');
   assert.equal(m.fehlschuss({ ...h }).grund, 'duplikat');
@@ -59,17 +59,17 @@ test('Doppelte shotId wird nur einmal gezählt', () => {
 
 test('Ohne Feuerbefehl, falsche Rolle oder ausserhalb des Stands wird nicht gewertet', () => {
   const m = createSchiessstandLogik({ eigeneScheibe: SCHEIBE });
-  assert.equal(m.treffer(hit('zentrum')).grund, 'kein_feuerbefehl');
+  assert.equal(m.treffer(hit('Zentrum')).grund, 'kein_feuerbefehl');
   const f = bisFeuerFrei();
-  assert.equal(f.treffer(hit('zentrum', SCHEIBE, { shooterRole: 'Ausbilder' })).grund, 'falsche_rolle');
-  assert.equal(f.treffer(hit('zentrum'), { amStand: false }).grund, 'nicht_am_stand');
+  assert.equal(f.treffer(hit('Zentrum', SCHEIBE, { shooterRole: 'Ausbilder' })).grund, 'falsche_rolle');
+  assert.equal(f.treffer(hit('Zentrum'), { amStand: false }).grund, 'nicht_am_stand');
   assert.equal(f.zustand.schuesseInPhase, 0);
   assert.equal(f.bereitMelden({ rolle: 'Rekrut', amStand: true }).ok, false);
 });
 
 test('Fremde Scheibe und Fehlschuss zählen als Schuss mit 0 Punkten', () => {
   const m = bisFeuerFrei();
-  m.treffer(hit('zentrum', 'schiessstand-scheibe-2'));
+  m.treffer(hit('Zentrum', 'schiessstand-ziel-2'));
   m.fehlschuss(miss());
   const z = m.zustand;
   assert.equal(z.schuesseInPhase, 2);
@@ -80,9 +80,9 @@ test('Fremde Scheibe und Fehlschuss zählen als Schuss mit 0 Punkten', () => {
 
 test('Zeitlimit Phase 2: offene Schüsse zählen 0, Auswertung nicht bestanden', () => {
   const m = bisFeuerFrei();
-  for (let i = 0; i < 5; i++) m.treffer(hit('aussen'));
+  for (let i = 0; i < 5; i++) m.treffer(hit('Aussenring'));
   m.bereitMelden({ rolle: 'Rekrut', amStand: true });
-  m.treffer(hit('aussen'));
+  m.treffer(hit('Aussenring'));
   m.tick(10);
   assert.equal(m.zustand.zustand, ZUSTAND.SCHIESSEN);
   m.tick(10.5);
@@ -108,9 +108,9 @@ test('Wiederholen und Reset setzen Wertung zurück', () => {
   assert.equal(m.zustand.zustand, ZUSTAND.BEREIT);
 });
 
-test('Unbekannte Zone wird als Scheibenrand gewertet', () => {
+test('Unbekannte Zone (z. B. «Ziel») wird als Scheibenrand gewertet', () => {
   const m = bisFeuerFrei();
-  const r = m.treffer(hit('irgendwas'));
-  assert.equal(r.schuss.zone, 'rand');
+  const r = m.treffer(hit('Ziel'));
+  assert.equal(r.schuss.zone, 'Scheibenrand');
   assert.equal(r.schuss.punkte, 2);
 });

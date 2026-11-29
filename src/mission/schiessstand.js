@@ -1,18 +1,24 @@
 // Alpenwacht – Mission «Grundausbildung am Schiessstand» (Issue #2): verbindet Anlage,
 // Missionslogik, Anzeige und die Treffer-Schnittstelle aus Issue #1.
 //
+// Ziele:       registerTarget() aus src/gameplay/targets.js (GPT, #3) mit stabilen IDs schiessstand-ziel-1 … 5
 // Konsumiert:  hit:confirmed { shotId, targetId, shooterRole, zone, hitPoint, distance, timestamp }
 //              shot:missed   { shotId, shooterRole, timestamp }
-// Sendet:      mission:zustand { mission, zustand, phase, feuerFrei, eigeneScheibe, verbleibend, restzeit, ergebnis }
+//              ui:mission-start { missionId: 'schiessstand' }  (Hauptmenü, #7)
+// Sendet:      mission:zustand   { missionId, zustand, phase, feuerFrei, eigeneScheibe, verbleibend, restzeit, ergebnis }
+//              mission:completed { missionId, bestanden, punkte, maxPunkte, treffer, schuss, ergebnis }
+//              mission:aborted   { missionId, grund, zustand }
 import * as T from 'three';
 import { on, emit } from '../core/events.js';
 import { createSchiessstandAnlage, standPosition, scheibenId, LAYOUT, istSchiessstandFlaeche } from '../assets/schiessstand-anlage.js';
-import { registriereZiel } from './zielregister.js';
+import { registerTarget } from '../gameplay/targets.js';
 import { createSchiessstandLogik, ZUSTAND, ZONEN, SCHUETZENROLLE } from './schiessstand-logik.js';
 import { createSchiessstandPanel } from './schiessstand-panel.js';
-import { startePlatzhalterTrefferquelle } from './platzhalter-trefferquelle.js';
 
+export const MISSION_ID = 'schiessstand';
 export const EIGENER_STAND = 3;
+// Hilfsgeometrie (Zielmarkierung) liegt auf eigener Ebene, damit Raycasts (Treffer, Kamera) sie ignorieren.
+const EBENE_MARKIERUNG = 1;
 const INFANTERIE = new Set(['Rekrut', 'Ausbilder']);
 
 function hinweis(text) {
@@ -25,13 +31,16 @@ function hinweis(text) {
 
 function createZielmarkierung() {
   const g = new T.Group();
+  g.layers.set(EBENE_MARKIERUNG);
   const mat = new T.MeshBasicMaterial({ color: 0xe9d58b });
   const pfeil = new T.Mesh(new T.ConeGeometry(0.32, 0.7, 4), mat);
   pfeil.rotation.x = Math.PI;
+  pfeil.layers.set(EBENE_MARKIERUNG);
   g.add(pfeil);
   const ring = new T.Mesh(new T.TorusGeometry(0.6, 0.05, 6, 32), mat);
   ring.rotation.x = Math.PI / 2;
   ring.position.y = -2.1;
+  ring.layers.set(EBENE_MARKIERUNG);
   g.add(ring);
   return { g, ring };
 }
@@ -40,13 +49,17 @@ function createZielmarkierung() {
  * @param {object} o
  * @param {T.Scene} o.scene
  * @param {T.Camera} o.camera
- * @param {HTMLElement} o.domElement Canvas des Renderers
- * @param {boolean} [o.platzhalterTreffer] Platzhalter-Trefferquelle starten, bis #3 integriert ist
  */
-export function initSchiessstand({ scene, camera, domElement, platzhalterTreffer = true }) {
+export function initSchiessstand({ scene, camera }) {
   const anlage = createSchiessstandAnlage();
   scene.add(anlage.group);
-  for (const s of anlage.scheiben.values()) registriereZiel({ id: s.id, colliders: s.colliders, zoneAusPunkt: s.zoneAusPunkt });
+  camera.layers.enable(EBENE_MARKIERUNG);
+
+  // Nach clearTargets() im Neustart von src.js erneut aufrufen.
+  function zieleRegistrieren() {
+    for (const s of anlage.scheiben.values()) registerTarget(s.id, s.trefferObjekt, s.zonen);
+  }
+  zieleRegistrieren();
 
   const eigeneScheibe = scheibenId(EIGENER_STAND);
   const stand = standPosition(EIGENER_STAND);
@@ -63,11 +76,12 @@ export function initSchiessstand({ scene, camera, domElement, platzhalterTreffer
   const logik = createSchiessstandLogik({
     eigeneScheibe,
     onChange(z) {
+      const vorher = zustand?.zustand;
       zustand = z;
       neuZeichnen = true;
       anlage.setSchiessbetrieb(z.feuerFrei);
       emit('mission:zustand', {
-        mission: 'schiessstand',
+        missionId: MISSION_ID,
         zustand: z.zustand,
         phase: z.zustand === ZUSTAND.AUSWERTUNG ? null : z.phase?.id ?? null,
         feuerFrei: z.feuerFrei,
@@ -76,8 +90,22 @@ export function initSchiessstand({ scene, camera, domElement, platzhalterTreffer
         restzeit: z.restzeit,
         ergebnis: z.ergebnis,
       });
+      if (z.zustand === ZUSTAND.AUSWERTUNG && vorher !== ZUSTAND.AUSWERTUNG) {
+        const e = z.ergebnis;
+        emit('mission:completed', {
+          missionId: MISSION_ID,
+          bestanden: e.bestanden,
+          punkte: e.punkte,
+          maxPunkte: e.maxPunkte,
+          treffer: e.treffer,
+          schuss: e.schuss,
+          ergebnis: e,
+        });
+      }
     },
   });
+
+  const laeuft = () => zustand.zustand !== ZUSTAND.BEREIT && zustand.zustand !== ZUSTAND.AUSWERTUNG;
 
   function weiter() {
     if (!logik.einweisungWeiter()) return false;
@@ -91,15 +119,6 @@ export function initSchiessstand({ scene, camera, domElement, platzhalterTreffer
     return true;
   }
   const panel = createSchiessstandPanel({ onWeiter: weiter, onWiederholen: wiederholen });
-
-  const platzhalter = platzhalterTreffer
-    ? startePlatzhalterTrefferquelle({
-        camera,
-        domElement,
-        pruefObjekte: [anlage.group],
-        schuetze: () => ({ rolle, position: spieler }),
-      })
-    : null;
 
   function ablehnungMelden(grund) {
     if (!imBereich()) return;
@@ -155,7 +174,7 @@ export function initSchiessstand({ scene, camera, domElement, platzhalterTreffer
 
   function naechsterSchritt(z) {
     if (!INFANTERIE.has(rolle)) return 'Diese Übung findet zu Fuss statt: wechsle zur Rolle Rekrut (Taste 1).';
-    const zielen = platzhalter?.aktiv ? ` Zielen: Mauszeiger auf Scheibe ${EIGENER_STAND}, Klick feuert.` : '';
+    const zielen = ' RMT zielt, LMT feuert.';
     switch (z.zustand) {
       case ZUSTAND.BEREIT:
         if (beimAusbilder()) return rolle === 'Ausbilder' ? 'Drücke E: Einweisung erteilen.' : 'Drücke E: beim Ausbilder melden und Einweisung erhalten.';
@@ -213,10 +232,19 @@ export function initSchiessstand({ scene, camera, domElement, platzhalterTreffer
     }
   }
 
-  function reset() {
+  /** Bricht eine laufende Übung ab (sendet mission:aborted) und stellt den Ausgangszustand her. */
+  function reset(grund = 'neustart') {
+    if (laeuft()) emit('mission:aborted', { missionId: MISSION_ID, grund, zustand: zustand.zustand });
     logik.reset();
     anlage.reset();
+    zieleRegistrieren();
   }
+
+  on('ui:mission-start', (p) => {
+    if (p?.missionId !== MISSION_ID) return;
+    reset('neu_gestartet');
+    hinweis('Training «Grundausbildung am Schiessstand»: Melde dich beim Ausbilder am Schiessstand (gelber Pfeil).');
+  });
 
   return { update, reset, anlage, get zustand() { return logik.zustand; } };
 }

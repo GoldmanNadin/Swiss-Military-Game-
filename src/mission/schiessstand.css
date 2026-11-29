@@ -1,6 +1,6 @@
 /* Alpenwacht – Missionsanzeige Schiessstand (passend zum Prototyp-HUD in style.css) */
 .ms-karte [hidden],.ms-dialog[hidden]{display:none!important}
-.ms-karte{position:absolute;right:24px;bottom:78px;width:300px;padding:16px 18px;background:#122326ed;border:1px solid #ffffff25;border-radius:8px;transition:border-color .3s}
+.ms-karte{position:absolute;right:24px;bottom:200px;width:300px;padding:16px 18px;background:#122326ed;border:1px solid #ffffff25;border-radius:8px;transition:border-color .3s}
 .ms-karte.ms-feuer{border-color:#c8302b}
 .ms-karte h2{margin:4px 0 10px;font-size:16px;font-weight:500}
 .ms-schritte{display:flex;gap:4px;margin:0 0 10px;padding:0;list-style:none}

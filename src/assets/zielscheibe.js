@@ -1,8 +1,8 @@
 // Alpenwacht – Klappscheibe mit Trefferzonen und sichtbarer Trefferanzeige.
 //
 // Lokale Koordinaten: Ursprung am Boden zwischen den Pfosten, Scheibe zeigt nach +Z.
-// Jede Zone ist ein eigenes Mesh mit userData { targetId, zone }; die Scheibe selbst
-// (ausserhalb der Ringe) meldet zone 'rand'. So liefert ein Raycast direkt Ziel und Zone.
+// `trefferObjekt` (Scheibenmitte = Ursprung, Scheibe in der XY-Ebene) und `zonen` (radial)
+// sind für registerTarget() aus src/gameplay/targets.js gedacht.
 import * as T from 'three';
 import { createSchild } from './schild.js';
 
@@ -13,18 +13,15 @@ export const SCHEIBE = Object.freeze({
   radien: { zentrum: 0.1, innen: 0.25, aussen: 0.42 },
 });
 
-const FARBEN = { rand: 0xd6cdaa, aussen: 0xf1eee4, innen: 0x262a29, zentrum: 0xf1eee4 };
+const FARBEN = { Scheibenrand: 0xd6cdaa, Aussenring: 0xf1eee4, Innenring: 0x262a29, Zentrum: 0xf1eee4 };
 
-/** Zone aus einem Punkt in Scheiben-Koordinaten (Mitte = 0,0). */
-export function zoneAusLokalPunkt(x, y) {
-  const r = Math.hypot(x, y);
-  const { zentrum, innen, aussen } = SCHEIBE.radien;
-  if (r <= zentrum) return 'zentrum';
-  if (r <= innen) return 'innen';
-  if (r <= aussen) return 'aussen';
-  if (Math.abs(x) <= SCHEIBE.breite / 2 && Math.abs(y) <= SCHEIBE.hoehe / 2) return 'rand';
-  return null;
-}
+/** Radiale Trefferzonen in Scheiben-Koordinaten, Format von registerTarget(). */
+export const ZONEN_RADIAL = Object.freeze([
+  { name: 'Zentrum', minRadius: 0, maxRadius: SCHEIBE.radien.zentrum },
+  { name: 'Innenring', minRadius: SCHEIBE.radien.zentrum, maxRadius: SCHEIBE.radien.innen },
+  { name: 'Aussenring', minRadius: SCHEIBE.radien.innen, maxRadius: SCHEIBE.radien.aussen },
+  { name: 'Scheibenrand', minRadius: SCHEIBE.radien.aussen, maxRadius: Infinity },
+]);
 
 function zoneMaterial(farbe) {
   return new T.MeshStandardMaterial({ color: farbe, roughness: 0.85, emissive: 0xffa040, emissiveIntensity: 0 });
@@ -66,15 +63,15 @@ export function createZielscheibe({ id, nummer }) {
   scharnier.add(scheibe);
 
   const zonen = {};
-  const brett = new T.Mesh(new T.BoxGeometry(SCHEIBE.breite, SCHEIBE.hoehe, 0.03), zoneMaterial(FARBEN.rand));
+  const brett = new T.Mesh(new T.BoxGeometry(SCHEIBE.breite, SCHEIBE.hoehe, 0.03), zoneMaterial(FARBEN.Scheibenrand));
   brett.castShadow = true;
   scheibe.add(brett);
-  zonen.rand = brett;
+  zonen.Scheibenrand = brett;
   const { zentrum, innen, aussen } = SCHEIBE.radien;
   const ringe = [
-    ['aussen', new T.RingGeometry(innen, aussen, 48)],
-    ['innen', new T.RingGeometry(zentrum, innen, 48)],
-    ['zentrum', new T.CircleGeometry(zentrum, 32)],
+    ['Aussenring', new T.RingGeometry(innen, aussen, 48)],
+    ['Innenring', new T.RingGeometry(zentrum, innen, 48)],
+    ['Zentrum', new T.CircleGeometry(zentrum, 32)],
   ];
   for (const [zone, geo] of ringe) {
     const m = new T.Mesh(geo, zoneMaterial(FARBEN[zone]));
@@ -93,13 +90,6 @@ export function createZielscheibe({ id, nummer }) {
     const k = new T.Mesh(new T.PlaneGeometry(w, h), kreuzMat);
     k.position.z = 0.018;
     scheibe.add(k);
-  }
-
-  const colliders = [];
-  for (const [zone, mesh] of Object.entries(zonen)) {
-    mesh.userData.targetId = id;
-    mesh.userData.zone = zone;
-    colliders.push(mesh);
   }
 
   // Trefferanzeige: Einschusslöcher bleiben, der letzte Treffer wird mit einem Zeiger markiert.
@@ -125,7 +115,7 @@ export function createZielscheibe({ id, nummer }) {
     tmp.set(hitPoint.x, hitPoint.y, hitPoint.z);
     scheibe.updateWorldMatrix(true, false);
     scheibe.worldToLocal(tmp);
-    const loch = new T.Mesh(lochGeo, zone === 'innen' ? lochHellMat : lochMat);
+    const loch = new T.Mesh(lochGeo, zone === 'Innenring' ? lochHellMat : lochMat);
     loch.position.set(tmp.x, tmp.y, 0.02);
     scheibe.add(loch);
     loecher.push(loch);
@@ -170,5 +160,5 @@ export function createZielscheibe({ id, nummer }) {
     }
   }
 
-  return { id, nummer, root, colliders, zeigeTreffer, leeren, update, get trefferAnzahl() { return loecher.length; } };
+  return { id, nummer, root, trefferObjekt: scheibe, zonen: ZONEN_RADIAL, zeigeTreffer, leeren, update, get trefferAnzahl() { return loecher.length; } };
 }

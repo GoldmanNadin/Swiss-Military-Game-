@@ -1,7 +1,7 @@
 // Alpenwacht – Schiessstand-Anlage im Tal (östlich der Strasse, Schussrichtung nach Osten = +X,
 // weg von Strasse und Kaserne). Low-Poly, an den Prototyp angeglichen.
 import * as T from 'three';
-import { createZielscheibe, zoneAusLokalPunkt, SCHEIBE } from './zielscheibe.js';
+import { createZielscheibe } from './zielscheibe.js';
 import { createSchild, createSchildAufPfosten } from './schild.js';
 import { createSoldatFigur } from './figur.js';
 import { createRifleModel } from './gewehr.js';
@@ -23,7 +23,7 @@ export function istSchiessstandFlaeche(x, z) {
 }
 
 export function scheibenId(nummer) {
-  return `schiessstand-scheibe-${nummer}`;
+  return `schiessstand-ziel-${nummer}`;
 }
 
 /** Schützenposition (Standmarkierung) einer Bahn. */
@@ -199,14 +199,6 @@ export function createSchiessstandAnlage() {
     r.position.copy(standPosition(nr));
     r.rotation.y = Math.PI / 2;
     g.add(r);
-  }
-
-  for (const s of scheiben.values()) {
-    s.zoneAusPunkt = (worldPoint) => {
-      const p = new T.Vector3(worldPoint.x, worldPoint.y, worldPoint.z);
-      s.root.worldToLocal(p);
-      return zoneAusLokalPunkt(p.x, p.y - SCHEIBE.mitteHoehe);
-    };
   }
 
   return {
