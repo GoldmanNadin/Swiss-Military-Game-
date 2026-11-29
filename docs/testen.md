@@ -80,7 +80,7 @@ Platzhalterklänge und der vorgeschlagene Speicher-Schlüssel stehen in `docs/au
 
 ## Treffer-Regression
 
-`npm test` führt auch `test/schiessstand-regression.test.js` aus. Der Aufbau des Stands liegt in `fixtures/schiessstand-range.js`. Auf 10, 25 und 50 m, in der Ego- und in der Third-Person-Perspektive, muss ein Schuss mit Fadenkreuz auf der Scheibenmitte das Zentrum treffen. Ein Hindernis davor ergibt `shot:missed` und kein `hit:confirmed`. Jedes `shotId` hat genau ein Ergebnis. Der Test nutzt den vorhandenen Raycast ohne WebGL. CI führt `npm test` vor dem Produktionsbuild aus.
+`npm test` führt auch `test/schiessstand-regression.test.js` aus. Der Aufbau des Stands liegt in `fixtures/schiessstand-range.js`. Auf 10, 25 und 50 m, in der Ego- und in der Third-Person-Perspektive, muss ein Schuss mit Fadenkreuz auf der Scheibenmitte das Zentrum treffen. In der Third-Person-Ansicht bleibt das Fadenkreuz ohne Neigung nahe der Augenhöhe (Abweichung unter 0,25 m, vorher 0,70 m). Ein Hindernis davor ergibt `shot:missed` und kein `hit:confirmed`. Jedes `shotId` hat genau ein Ergebnis. Der Test nutzt den vorhandenen Raycast ohne WebGL. CI führt `npm test` vor dem Produktionsbuild aus. Der Schussweg ist in [waffe-kamera.md](waffe-kamera.md) beschrieben.
 
 ```bash
 npm test

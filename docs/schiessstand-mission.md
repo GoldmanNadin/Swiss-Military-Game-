@@ -49,15 +49,11 @@ Gesendet:
 - `mission:completed` { missionId, bestanden, punkte, maxPunkte, treffer, schuss, ergebnis } beim Erreichen der Auswertung (bestanden oder nicht).
 - `mission:aborted` { missionId, grund, zustand } wenn eine laufende Übung (Einweisung bis Schiessen) durch «Einsatz neu starten» (`grund: 'neustart'`) oder einen erneuten `ui:mission-start` (`grund: 'neu_gestartet'`) abgebrochen wird.
 
-## Gewehrmodell für die Kamera (GPT)
+## Gewehrmodell und Kamera
 
-`createRifleModel()` aus `src/assets/gewehr.js` liefert eine `THREE.Group` in Metern (ca. 1,0 m lang): Lauf nach −Z, oben +Y, Ursprung auf der Seelenachse über dem Pistolengriff. Ankerpunkte in `userData.anker`: `muendung`, `korn`, `diopter`, `schusshand`, `stuetzhand`, `kolben`. Für die Egoansicht reicht z. B.:
+`createRifleModel()` aus `src/assets/gewehr.js` liefert eine `THREE.Group` in Metern (ca. 1,0 m lang): Lauf nach −Z, oben +Y, Ursprung auf der Seelenachse über dem Pistolengriff. Ankerpunkte in `userData.anker`: `muendung`, `korn`, `diopter`, `schusshand`, `stuetzhand`, `kolben`.
 
-```js
-const gewehr = createRifleModel();
-gewehr.position.set(0.22, -0.22, -0.45);
-camera.add(gewehr);
-```
+Die Ego-Ansicht hängt dieses Modell an die Kamera. In der Third-Person-Ansicht trägt die Figur dasselbe Modell. Haltung, Fadenkreuz und Schussstrahl stehen in [waffe-kamera.md](waffe-kamera.md). Am Modell selbst ändert sich der Stil nicht.
 
 ## Prüfen
 
