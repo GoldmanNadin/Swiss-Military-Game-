@@ -57,14 +57,18 @@ export function initAusbilderUebung({ scene, camera, anlage, isPaused = () => fa
   zieleRegistrieren();
 
   const figuren = REKRUTEN.map((rekrut) => {
-    const group = createSoldatFigur({ kopf: 'helm', ausruestung: 'gewehr', haltung: 'anschlag', gehoerschutz: true });
+    const group = createSoldatFigur({
+      kopf: 'helm', ausruestung: 'gewehr', haltung: 'anschlag', gehoerschutz: true, abzeichen: true,
+    });
     group.name = rekrut.name;
     const stand = standPosition(rekrut.stand);
+    // Neben der Standmarkierung, nicht auf der Schusslinie, damit die Figur
+    // sichtbar am Stand steht und den Schuss der Grundausbildung nicht verdeckt.
     const warte = stand.clone();
-    warte.x -= 4.2;
+    warte.z += 1.5;
     group.position.copy(warte);
     group.rotation.y = Math.PI / 2;
-    group.visible = false;
+    group.visible = true;
     const blitz = new T.Mesh(
       new T.SphereGeometry(0.07, 6, 6),
       new T.MeshBasicMaterial({ color: 0xffd27a }),
@@ -264,9 +268,8 @@ export function initAusbilderUebung({ scene, camera, anlage, isPaused = () => fa
     const vorne = z.stellung === 'unterwegs' || z.stellung === 'bezogen' || z.zustand === ZUSTAND.SCHIESSEN || z.zustand === ZUSTAND.AUSWERTUNG;
     let alleDa = z.stellung === 'unterwegs';
     for (const figur of figuren) {
-      figur.group.visible = z.aktiv;
-      if (!z.aktiv) continue;
-      const ziel = vorne ? figur.stand : figur.warte;
+      figur.group.visible = true;
+      const ziel = z.aktiv && vorne ? figur.stand : figur.warte;
       if (!isPaused()) {
         figur.group.position.lerp(ziel, 1 - Math.exp(-dt * 3));
         if (figur.blitzRest > 0) {
@@ -274,7 +277,7 @@ export function initAusbilderUebung({ scene, camera, anlage, isPaused = () => fa
           figur.blitz.visible = figur.blitzRest > 0;
         }
       }
-      if (figur.group.position.distanceTo(ziel) > 0.2) alleDa = false;
+      if (z.aktiv && figur.group.position.distanceTo(ziel) > 0.2) alleDa = false;
     }
     if (alleDa && !isPaused()) logik.stellungBezogen();
   }
