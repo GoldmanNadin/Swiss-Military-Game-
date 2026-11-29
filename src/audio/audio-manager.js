@@ -1,10 +1,16 @@
 import { on } from '../core/events.js';
 import {
+  antriebPegel,
+  klangFuerTreffer,
+  schrittTakt,
+  typAusModus,
+} from './betrieb.js';
+import {
   audioSettingsFromUi,
   readAudioSettings,
   writeAudioSettings,
 } from './settings.js';
-import { createWind, proceduralSounds } from './sounds.js';
+import { createAntrieb, createWind, proceduralSounds } from './sounds.js';
 
 const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'click'];
 
@@ -19,16 +25,22 @@ export class AudioManager {
     target = globalThis,
     busOn = on,
     sounds = proceduralSounds,
+    antriebFactory = createAntrieb,
   } = {}) {
     this.contextFactory = contextFactory;
     this.storage = storage;
     this.target = target;
     this.busOn = busOn;
     this.sounds = sounds;
+    this.antriebFactory = antriebFactory;
     this.settings = readAudioSettings(storage);
     this.context = null;
     this.master = null;
     this.wind = null;
+    this.motor = null;
+    this.rotor = null;
+    this.pegel = antriebPegel();
+    this.schrittRest = 0;
     this.unlocked = false;
     this.installed = false;
     this.cleanups = [];
@@ -49,9 +61,32 @@ export class AudioManager {
       }
     });
     this.listen('shot:fired', 'gunshot');
-    this.listen('hit:confirmed', 'hit');
     this.listen('shot:missed', 'miss');
     this.listen('ui:click', 'click');
+    this.busOn('hit:confirmed', (payload) => {
+      this.play(klangFuerTreffer(payload?.targetId));
+    });
+    this.busOn('vehicle:entered', (payload) => {
+      this.play('einstieg');
+      this.uebernehmeAntrieb({ typ: payload?.typ, tempo: 0, hoehe: 0, pausiert: false });
+    });
+    this.busOn('vehicle:exited', () => {
+      this.play('ausstieg');
+      this.uebernehmeAntrieb({ typ: null, pausiert: false });
+    });
+    this.busOn('bewegung', (payload) => {
+      const tempo = payload?.pausiert ? 0 : payload?.tempo;
+      const modus = payload?.pausiert ? null : payload?.modus;
+      const schritt = schrittTakt(this.schrittRest, payload?.dt, tempo, modus);
+      this.schrittRest = schritt.rest;
+      if (schritt.faellig) this.play('schritt');
+      this.uebernehmeAntrieb({
+        typ: typAusModus(modus),
+        tempo,
+        hoehe: payload?.hoehe,
+        pausiert: payload?.pausiert,
+      });
+    });
     const unsubscribeSettings = this.busOn('settings:changed', (settings) => {
       this.settings = audioSettingsFromUi(settings);
       this.applySettings();
@@ -84,12 +119,27 @@ export class AudioManager {
       pending?.catch?.(() => {});
       this.wind = createWind(this.context, this.master);
       this.wind.start();
+      this.motor = this.antriebFactory(this.context, this.master, { frequenz: 70 });
+      this.rotor = this.antriebFactory(this.context, this.master, { frequenz: 42 });
+      this.applyAntrieb();
     } catch {
       this.context = null;
       this.master = null;
       this.wind = null;
+      this.motor = null;
+      this.rotor = null;
     }
     return this.context;
+  }
+
+  uebernehmeAntrieb(zustand) {
+    this.pegel = antriebPegel(zustand);
+    this.applyAntrieb();
+  }
+
+  applyAntrieb() {
+    this.motor?.setPegel(this.pegel.motor, this.pegel.motorRate);
+    this.rotor?.setPegel(this.pegel.rotor, this.pegel.rotorRate);
   }
 
   play(name) {
@@ -127,6 +177,8 @@ export class AudioManager {
 
   dispose() {
     this.stopAmbience();
+    this.motor?.stop();
+    this.rotor?.stop();
     while (this.cleanups.length > 0) this.cleanups.pop()();
     this.installed = false;
     try { this.context?.close?.(); } catch { /* Schliessen ist optional. */ }

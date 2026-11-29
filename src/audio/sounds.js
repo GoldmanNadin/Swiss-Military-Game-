@@ -90,6 +90,107 @@ export function playClick(context, destination) {
   playTone(context, destination, { frequency: 2100, seconds: 0.035, peak: 0.12 });
 }
 
+export function playKlappziel(context, destination) {
+  playShapedNoise(context, destination, {
+    seconds: 0.2,
+    fromFrequency: 420,
+    toFrequency: 70,
+    filterType: 'lowpass',
+    peak: 0.4,
+    q: 0.6,
+  });
+  playTone(context, destination, { frequency: 180, slideTo: 55, seconds: 0.16, peak: 0.32 });
+}
+
+export function playFigur(context, destination) {
+  playShapedNoise(context, destination, {
+    seconds: 0.09,
+    fromFrequency: 500,
+    toFrequency: 120,
+    filterType: 'lowpass',
+    peak: 0.2,
+    q: 0.5,
+  });
+}
+
+export function playSchritt(context, destination) {
+  playShapedNoise(context, destination, {
+    seconds: 0.045,
+    fromFrequency: 900,
+    toFrequency: 180,
+    filterType: 'lowpass',
+    peak: 0.07,
+    q: 0.5,
+  });
+}
+
+export function playEinstieg(context, destination) {
+  playTone(context, destination, { frequency: 620, slideTo: 280, seconds: 0.08, peak: 0.16 });
+  playTone(context, destination, { frequency: 140, seconds: 0.1, peak: 0.18 });
+}
+
+export function playAusstieg(context, destination) {
+  playTone(context, destination, { frequency: 240, slideTo: 90, seconds: 0.12, peak: 0.16 });
+}
+
+/** Dauerschleife für Motor oder Rotor. Der Pegel 0 bleibt angeschlossen und ist still. */
+export function createAntrieb(context, destination, { frequenz }) {
+  let source = null;
+  let osc = null;
+  let filter = null;
+  let gain = null;
+
+  function starten() {
+    if (source) return;
+    source = sourceFromBuffer(context, noiseBuffer(context, 1));
+    source.loop = true;
+    filter = context.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.Q.value = 0.7;
+    filter.frequency.value = frequenz;
+    osc = context.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = frequenz;
+    gain = context.createGain();
+    gain.gain.value = 0;
+    source.connect(filter);
+    filter.connect(gain);
+    osc.connect(gain);
+    gain.connect(destination);
+    source.start();
+    osc.start();
+  }
+
+  return {
+    setPegel(laut, rate) {
+      const pegel = Math.max(0, Number(laut) || 0);
+      if (pegel <= 0) {
+        if (gain) gain.gain.value = 0;
+        return;
+      }
+      starten();
+      const faktor = Math.max(0.25, Number(rate) || 1);
+      gain.gain.value = pegel;
+      filter.frequency.value = frequenz * faktor;
+      osc.frequency.value = frequenz * 0.5 * faktor;
+    },
+    stop() {
+      if (!source) return;
+      const now = context.currentTime || 0;
+      try { source.stop(now); } catch { /* Quelle kann bereits gestoppt sein. */ }
+      try { osc.stop(now); } catch { /* Oszillator kann bereits gestoppt sein. */ }
+      source.disconnect?.();
+      osc.disconnect?.();
+      filter.disconnect?.();
+      gain.disconnect?.();
+      source = null;
+      osc = null;
+      filter = null;
+      gain = null;
+    },
+  };
+}
+
 export function createWind(context, destination) {
   let source = null;
   let lfo = null;
@@ -140,4 +241,9 @@ export const proceduralSounds = {
   hit: playHit,
   miss: playMiss,
   click: playClick,
+  klappziel: playKlappziel,
+  figur: playFigur,
+  schritt: playSchritt,
+  einstieg: playEinstieg,
+  ausstieg: playAusstieg,
 };
