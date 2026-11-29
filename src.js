@@ -11,6 +11,7 @@ import {
   isUiOverlayOpen,
 } from './src/ui/overlay.js';
 import './src/audio/index.js';
+import { installE2EHook } from './src/e2e-hook.js';
 // Schiessstand-Mission (Issue #2)
 import { initSchiessstand } from './src/mission/schiessstand.js';
 import { istSchiessstandFlaeche } from './src/assets/schiessstand-anlage.js';
@@ -106,6 +107,7 @@ const tutorial = initTutorial({
 
 const player = new T.Group();
 scene.add(player);
+installE2EHook(() => player.position);
 const names = ['Rekrut', 'Ausbilder', 'Geländewagen', 'Helikopter'];
 const keys = {};
 let role = 0;
