@@ -68,3 +68,11 @@ Wenn die Seite fehlt oder alt bleibt:
 1. Im Reiter Actions den Lauf «Deploy» öffnen. Ein roter Smoke-Test oder Build stoppt die Veröffentlichung. «CI» allein aktualisiert die Seite nicht.
 2. GitHub Pages muss als Quelle «GitHub Actions» verwenden. Klickpfad: Repository → Settings → Pages → Build and deployment → Source → GitHub Actions. Direkte Adresse: https://github.com/GoldmanNadin/Swiss-Military-Game-/settings/pages
 3. Die Adresse oben genau so öffnen, inklusive des Repository-Namens `Swiss-Military-Game-`, und die Seite hart neu laden.
+
+## Audio
+
+Platzhalterklänge und der vorgeschlagene Speicher-Schlüssel stehen in `docs/audio.md`. Ton startet erst nach der ersten Taste oder dem ersten Klick. Der Smoke-Test macht keine Eingabe.
+
+```bash
+npm test
+```
