@@ -4,6 +4,7 @@ import { InfantryCameraController } from './src/gameplay/infantry-camera.js';
 import { ShootingSystem } from './src/gameplay/shooting.js';
 import { clearTargets, registerTarget } from './src/gameplay/targets.js';
 import { createCombatHud } from './src/ui/combat-hud.js';
+import { createGameMenu } from './src/ui/game-menu.js';
 
 const scene = new T.Scene();
 scene.background = new T.Color('#a6c2c9');
@@ -88,7 +89,7 @@ let hp = 100;
 let score = 0;
 let trained = 0;
 let recon = false;
-let paused = false;
+let paused = true;
 let targets = [];
 let recruits = [];
 
@@ -120,6 +121,7 @@ function note(text) {
 }
 
 let combatHud;
+let gameMenu;
 const cameraController = new InfantryCameraController({
   camera,
   scene,
@@ -127,13 +129,26 @@ const cameraController = new InfantryCameraController({
   player,
   onPauseChange(value) {
     paused = value;
-    combatHud?.setPaused(value);
+    gameMenu?.handlePointerPause(value);
   },
   onPerspectiveChange(firstPerson) {
     combatHud?.setPerspective(firstPerson);
   },
 });
-combatHud = createCombatHud({ onResume: () => cameraController.lock() });
+combatHud = createCombatHud();
+gameMenu = createGameMenu({
+  onResume: () => cameraController.lock(),
+  onPausedChange(value) {
+    paused = value;
+  },
+  onSettingsChange(settings) {
+    cameraController.setLookSettings(settings);
+    const pixelRatios = { niedrig: 1, mittel: 1.5, hoch: 2 };
+    renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatios[settings.graphicsQuality]));
+    renderer.shadowMap.enabled = settings.graphicsQuality !== 'niedrig';
+  },
+  shouldUsePointerLock: () => role < 2,
+});
 
 const muzzleFlash = new T.PointLight(0xffc56b, 0, 4);
 muzzleFlash.position.set(0.25, -0.2, -1.1);
@@ -156,6 +171,7 @@ function choose(nextRole) {
   model();
   cameraController.setEnabled(role < 2);
   combatHud.setInfantryEnabled(role < 2);
+  gameMenu.setRole(nextRole);
   document.querySelectorAll('nav button').forEach((button, index) => {
     button.classList.toggle('active', index === nextRole);
   });
@@ -227,6 +243,7 @@ reset();
 
 addEventListener('keydown', (event) => {
   if (['Space', 'ArrowUp', 'ArrowDown'].includes(event.code)) event.preventDefault();
+  if (paused) return;
   keys[event.code] = true;
   if (event.code.startsWith('Digit') && +event.key >= 1 && +event.key <= 4) choose(+event.key - 1);
   if (event.code === 'KeyE' && role === 1 && hp > 0) {
