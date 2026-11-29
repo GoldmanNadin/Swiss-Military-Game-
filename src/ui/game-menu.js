@@ -213,6 +213,7 @@ export function createGameMenu({
   root.addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
+    emit('ui:click');
     if (button.dataset.action === 'play') enterGame();
     if (button.dataset.action === 'training') enterGame('schiessstand');
     if (button.dataset.action === 'resume') enterGame();
@@ -240,6 +241,7 @@ export function createGameMenu({
     });
     fillSettingsForm();
     onSettingsChange(settings);
+    emit('settings:changed', settings);
     settingsStatus.textContent = 'Gespeichert.';
   });
 

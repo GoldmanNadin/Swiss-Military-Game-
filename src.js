@@ -5,6 +5,7 @@ import { ShootingSystem } from './src/gameplay/shooting.js';
 import { clearTargets, registerTarget } from './src/gameplay/targets.js';
 import { createCombatHud } from './src/ui/combat-hud.js';
 import { createGameMenu } from './src/ui/game-menu.js';
+import './src/audio/index.js';
 
 const scene = new T.Scene();
 scene.background = new T.Color('#a6c2c9');
