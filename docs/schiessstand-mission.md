@@ -39,7 +39,7 @@ Gewertet wird nur während `schiessen`, nur von Stand 3 aus (±1,4 m) und nur di
 
 Konsumiert (über `src/core/events.js`):
 
-- `hit:confirmed` { shotId, targetId, shooterRole, zone, hitPoint, distance, timestamp } – Trefferbild an der Scheibe (Loch, Zeiger, Zeigerkelle in Zonenfarbe, Zone leuchtet kurz) und Wertung.
+- `hit:confirmed` { shotId, targetId, shooterRole, zone, hitPoint, distance, timestamp } – Trefferbild an der Scheibe (Loch, Zeiger, Zeigerkelle in Zonenfarbe, Zone leuchtet kurz) und Wertung. `shooterRole: 'KI-Rekrut'` (Ausbilder-Übung) zeichnet nur das Trefferbild und wird nicht gewertet.
 - `shot:missed` { shotId, shooterRole, timestamp }
 - `ui:mission-start` { missionId: 'schiessstand' } – setzt die Übung zurück (bricht eine laufende ab) und zeigt den Auftrag.
 

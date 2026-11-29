@@ -4,7 +4,7 @@ Geländewagen und Helikopter stehen in der Welt. Die Rolle wechselt nicht mehr p
 
 ## Bedienung
 
-- Zu Fuss, nahe am Fahrzeug: Hinweis **F: Einsteigen**.
+- Zu Fuss, nahe am Fahrzeug: Hinweis **F: Einsteigen**. Auf der Schiessanlage während der Ausbilder-Übung bleibt **F** der Befehl «Feuer frei»; dort steht kein Fahrzeug in Reichweite.
 - Im Geländewagen ist Aussteigen nur im Stillstand möglich. Sonst erscheint **Zum Aussteigen anhalten**.
 - Im Helikopter gilt dasselbe, zusätzlich muss er am Boden sein. In der Luft erscheint **Zum Aussteigen zuerst landen**. `F` senkt den Helikopter weiter, solange er nicht gelandet ist.
 - Ist neben dem Fahrzeug kein Platz frei, erscheint **Kein freier Platz zum Aussteigen**. Geprüft werden rechte Seite, linke Seite, Heck, Front und weiter aussen liegende Punkte. Der erste freie Punkt wird genommen.

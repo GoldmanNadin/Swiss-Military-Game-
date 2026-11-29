@@ -12,7 +12,9 @@ const CONTROL_GROUPS = {
       ['LMT', 'Feuern'],
       ['RMT', 'Zielen'],
       ['E', 'Interagieren / Ausbilden'],
-      ['F', 'Einsteigen'],
+      ['Z', 'Stellung beziehen'],
+      ['F', 'Einsteigen / Feuer frei'],
+      ['X', 'Feuer einstellen'],
       ['V', 'Ego- / Third-Person'],
       ['1–4', 'Rolle wechseln'],
       ['Esc', 'Pause'],
@@ -43,7 +45,7 @@ const CONTROL_GROUPS = {
 
 const ROLE_HINTS = [
   [['W A S D', 'Bewegen'], ['Maus', 'Blick'], ['LMT / RMT', 'Feuern / Zielen'], ['F', 'Einsteigen'], ['V', 'Perspektive'], ['Esc', 'Pause']],
-  [['W A S D', 'Bewegen'], ['E', 'Ausbilden'], ['F', 'Einsteigen'], ['V', 'Perspektive'], ['Esc', 'Pause']],
+  [['W A S D', 'Bewegen'], ['Z', 'Stellung'], ['F', 'Feuer frei'], ['X', 'Feuer ein'], ['F', 'Einsteigen'], ['Esc', 'Pause']],
   [['W / S', 'Fahren'], ['A / D', 'Lenken'], ['F', 'Aussteigen'], ['Esc', 'Pause']],
   [['W / S', 'Fliegen'], ['A / D', 'Drehen'], ['R / F', 'Höhe'], ['F', 'Aussteigen'], ['Esc', 'Pause']],
 ];
@@ -79,6 +81,7 @@ export function createGameMenu({
           <button data-action="play" class="menu-primary">Spielen</button>
           <button data-mission-id="schiessstand">Schiessstand <small>Grundausbildung mit Wertung</small></button>
           <button data-mission-id="tutorial">Tutorial <small>Steuerung lernen und zum Schiessstand finden</small></button>
+          <button data-mission-id="ausbilder-uebung">Ausbilder-Übung <small>Übung leiten und auswerten</small></button>
           <button data-open="roles">Rollenübersicht</button>
           <button data-open="controls">Steuerung</button>
           <button data-open="settings">Einstellungen</button>
@@ -102,7 +105,7 @@ export function createGameMenu({
         <h2>Dein Auftrag, deine Rolle.</h2>
         <div class="role-grid">
           <article><b>Rekrut</b><p>Bewegen, zielen und die Grundausbildung absolvieren.</p></article>
-          <article><b>Ausbilder</b><p>Rekruten einweisen und ihre Ausbildung begleiten.</p></article>
+          <article><b>Ausbilder</b><p>Eine Schiessübung leiten, Befehle geben und den Lernfortschritt auswerten.</p></article>
           <article><b>Geländewagen</b><p>Das Einsatzgebiet am Boden erkunden.</p></article>
           <article><b>Helikopter</b><p>Aufklärung aus der Luft durchführen.</p></article>
         </div>
@@ -230,7 +233,11 @@ export function createGameMenu({
   }
 
   function showMissionResult(result, aborted = false) {
-    const missionName = result?.missionId === 'tutorial' ? 'Tutorial' : 'Schiessstand';
+    const missionName = result?.missionId === 'tutorial'
+      ? 'Tutorial'
+      : result?.missionId === 'ausbilder-uebung'
+        ? 'Ausbilder-Übung'
+        : 'Schiessstand';
     if (aborted) {
       resultTitle.textContent = `${missionName} abgebrochen`;
       resultSummary.textContent = 'Die Mission wurde beendet. Du kannst weiterspielen oder zum Hauptmenü zurückkehren.';
