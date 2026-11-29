@@ -1,0 +1,25 @@
+ALPENWACHT – 3D-Browser-Prototyp
+
+Voraussetzung: Node.js 22.12 oder neuer (https://nodejs.org).
+
+1. ZIP entpacken.
+2. Terminal im entpackten Ordner Alpenwacht öffnen.
+3. npm ci
+4. npm run dev
+5. Die im Terminal angezeigte lokale Adresse im Browser öffnen.
+   index.html nicht per Doppelklick öffnen: Das Spiel benötigt den lokalen Server.
+
+Steuerung:
+W/S: vorwärts / rückwärts
+A/D: drehen
+Leertaste oder Klick in die Spielwelt: feuern
+1–4 oder Schaltflächen: Rolle wechseln
+E: als Ausbilder nahe bei Rekruten ausbilden
+R/F: im Helikopter steigen / sinken
+
+Enthalten: Quellcode und Produktionsbuild im Ordner dist.
+Build erstellen: npm run build
+Build lokal starten: npm run preview
+
+Stand: früher Prototyp mit einfachen 3D-Modellen. Build und HTTP-Abruf
+wurden geprüft; ein interaktiver Browsertest wurde noch nicht abgeschlossen.
