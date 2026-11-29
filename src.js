@@ -4,6 +4,7 @@ import { InfantryCameraController } from './src/gameplay/infantry-camera.js';
 import { ShootingSystem } from './src/gameplay/shooting.js';
 import { clearTargets } from './src/gameplay/targets.js';
 import { createCombatHud } from './src/ui/combat-hud.js';
+import './src/audio/index.js';
 // Schiessstand-Mission (Issue #2)
 import { initSchiessstand } from './src/mission/schiessstand.js';
 import { istSchiessstandFlaeche } from './src/assets/schiessstand-anlage.js';

@@ -1,7 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
+import { pagesBase } from './vite.config.js';
 
 const port = 4173;
-const baseURL = `http://127.0.0.1:${port}`;
+// Der Produktionsbuild hängt unter pagesBase. `page.goto('/')` würde den Pfad
+// verwerfen, deshalb navigiert der Test relativ zu dieser baseURL.
+const baseURL = `http://127.0.0.1:${port}${pagesBase}`;
 
 // Headless-Chromium in CI hat keine GPU. SwiftShader liefert ein Software-WebGL,
 // das seit neueren Chromium-Versionen explizit freigeschaltet werden muss.

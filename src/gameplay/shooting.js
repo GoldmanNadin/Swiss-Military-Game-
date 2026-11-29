@@ -58,6 +58,7 @@ export class ShootingSystem {
       shooterRole: this.getShooterRole(),
       timestamp,
     };
+    emit('shot:fired', basePayload);
 
     this.reportOnce(shotId, () => {
       if (!targetHit) {
