@@ -2,10 +2,13 @@ import * as T from 'three';
 import './style.css';
 import { InfantryCameraController } from './src/gameplay/infantry-camera.js';
 import { ShootingSystem } from './src/gameplay/shooting.js';
-import { clearTargets, registerTarget } from './src/gameplay/targets.js';
+import { clearTargets } from './src/gameplay/targets.js';
 import { createCombatHud } from './src/ui/combat-hud.js';
 import { createGameMenu } from './src/ui/game-menu.js';
 import './src/audio/index.js';
+// Schiessstand-Mission (Issue #2)
+import { initSchiessstand } from './src/mission/schiessstand.js';
+import { istSchiessstandFlaeche } from './src/assets/schiessstand-anlage.js';
 
 const scene = new T.Scene();
 scene.background = new T.Color('#a6c2c9');
@@ -56,7 +59,8 @@ for (let i = 0; i < 32; i += 1) {
 for (let i = 0; i < 110; i += 1) {
   const x = Math.sin(i * 137.5) * 110;
   const z = Math.cos(i * 47.3) * 115;
-  if (Math.abs(x) < 15 || (x < 0 && z > -5 && z < 50)) continue;
+  // Schiessstand (#2): keine Bäume auf der Anlage
+  if (Math.abs(x) < 15 || (x < 0 && z > -5 && z < 50) || istSchiessstandFlaeche(x, z)) continue;
   box(0.5, 3, 0.5, 0x665c48, x, 1, z);
   cone(2.8, 8, 0x3f6251, x, 5, z);
 }
@@ -80,6 +84,9 @@ box(1, 0.2, 8, 0xe4e5cf, 25, 0.2, 25);
 box(1, 0.2, 8, 0xe4e5cf, 31, 0.2, 25);
 box(6, 0.2, 1, 0xe4e5cf, 28, 0.2, 25);
 
+// Schiessstand-Mission (#2): Anlage, Zielscheiben (registerTarget), Ablauf und Anzeige
+const schiessstand = initSchiessstand({ scene, camera, isPaused: () => paused });
+
 const player = new T.Group();
 scene.add(player);
 const names = ['Rekrut', 'Ausbilder', 'Geländewagen', 'Helikopter'];
@@ -91,7 +98,6 @@ let score = 0;
 let trained = 0;
 let recon = false;
 let paused = true;
-let targets = [];
 let recruits = [];
 
 function model() {
@@ -208,8 +214,7 @@ scene.add(zone);
 
 function reset() {
   clearTargets();
-  [...targets, ...recruits].forEach((object) => scene.remove(object));
-  targets = [];
+  recruits.forEach((object) => scene.remove(object));
   recruits = [];
   hp = 100;
   score = 0;
@@ -219,17 +224,8 @@ function reset() {
   cameraController.yaw = 0;
   cameraController.pitch = 0;
 
-  // Temporäre Testkörper; Claudes Mission ersetzt sie durch Zielscheiben mit denselben stabilen IDs.
-  for (let i = 0; i < 6; i += 1) {
-    const target = box(1.3, 2, 0.35, 0xaf6652, (i % 3 - 1) * 9, 1, -45 - Math.floor(i / 3) * 18);
-    target.name = `Zielscheibe-${i + 1}`;
-    targets.push(target);
-    registerTarget(`schiessstand-ziel-${i + 1}`, target, [
-      { name: 'Zentrum', minRadius: 0, maxRadius: 0.32 },
-      { name: 'Innenring', minRadius: 0.32, maxRadius: 0.62 },
-      { name: 'Aussenring', minRadius: 0.62, maxRadius: Infinity },
-    ]);
-  }
+  // Schiessstand (#2): Zielscheiben schiessstand-ziel-1 … 5 neu registrieren, Übung zurücksetzen
+  schiessstand.reset();
   for (let i = 0; i < 4; i += 1) {
     const recruit = box(0.8, 1.8, 0.8, 0x728851, -14 - i * 3, 0.9, 4);
     recruit.userData.done = false;
@@ -324,7 +320,8 @@ function frame(now) {
   document.querySelector('#health').textContent = `${Math.ceil(hp)} %`;
   document.querySelector('#altitude').textContent = `${Math.round(player.position.y)} m`;
   document.querySelector('#score').textContent = score;
-  document.querySelector('#progress').textContent = `Ziele bereit: ${targets.length} · Ausbildung ${trained}/4 · Aufklärung ${recon ? '✓' : 'offen'}`;
+  document.querySelector('#progress').textContent = `Ausbildung ${trained}/4 · Aufklärung ${recon ? '✓' : 'offen'}`;
+  schiessstand.update(dt, player.position, names[role]); // Schiessstand (#2)
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
