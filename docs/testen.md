@@ -47,9 +47,10 @@ Konsolenfehler werden nicht ausgefiltert. Im geprüften Prototyp trat keiner auf
 Bei Push und Pull Request nach `main` führt `.github/workflows/ci.yml` aus:
 
 1. `npm ci` unter Node.js 22, mit npm-Cache
-2. `npm run build`
-3. Installation von Chromium inklusive Systembibliotheken
-4. `npm run test:smoke`
+2. `npm test` (inkl. Treffer-Regression)
+3. `npm run build`
+4. Installation von Chromium inklusive Systembibliotheken
+5. `npm run test:smoke`
 
 Schlägt ein Schritt fehl, lädt der Workflow den Playwright-Bericht (`playwright-report/` und `test-results/`) als Artifact hoch.
 
@@ -59,7 +60,7 @@ Ohne lokale Installation spielbar unter:
 
 https://goldmannadin.github.io/Swiss-Military-Game-/
 
-Ein Push auf `main` startet den Workflow «Deploy» (`.github/workflows/deploy.yml`). Er baut das Spiel, führt denselben Smoke-Test aus und lädt `dist/` erst danach als Pages-Artifact hoch. Der Job «GitHub Pages» hängt an diesem Job (`needs`). Schlägt der Build oder der Smoke-Test fehl, wird nichts veröffentlicht. Der Pull-Request-Check in «CI» prüft dieselben Befehle, veröffentlicht aber nicht.
+Ein Push auf `main` startet den Workflow «Deploy» (`.github/workflows/deploy.yml`). Er baut das Spiel, führt denselben Smoke-Test aus und lädt `dist/` erst danach als Pages-Artifact hoch. Der Job «GitHub Pages» hängt an diesem Job (`needs`). Schlägt der Build oder der Smoke-Test fehl, wird nichts veröffentlicht. Der Pull-Request-Check in «CI» prüft zusätzlich `npm test` und veröffentlicht nicht.
 
 Nach dem Push dauert das meist wenige Minuten. Die ausgelieferte Kopie kann danach noch etwa eine Minute hinter dem grünen Deploy-Lauf liegen.
 
@@ -72,6 +73,10 @@ Wenn die Seite fehlt oder alt bleibt:
 ## Audio
 
 Platzhalterklänge und der vorgeschlagene Speicher-Schlüssel stehen in `docs/audio.md`. Ton startet erst nach der ersten Taste oder dem ersten Klick. Der Smoke-Test macht keine Eingabe.
+
+## Treffer-Regression
+
+`npm test` führt auch `test/schiessstand-regression.test.js` aus. Der Aufbau des Stands liegt in `fixtures/schiessstand-range.js`. Auf 10, 25 und 50 m, in der Ego- und in der Third-Person-Perspektive, muss ein Schuss mit Fadenkreuz auf der Scheibenmitte das Zentrum treffen. Ein Hindernis davor ergibt `shot:missed` und kein `hit:confirmed`. Jedes `shotId` hat genau ein Ergebnis. Der Test nutzt den vorhandenen Raycast ohne WebGL. CI führt `npm test` vor dem Produktionsbuild aus.
 
 ```bash
 npm test
