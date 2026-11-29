@@ -1,0 +1,15 @@
+/* Alpenwacht – Tutorial-Anzeige (passend zur Missionskarte des Schiessstands) */
+.tu-karte [hidden],.tu-karte[hidden]{display:none!important}
+.tu-karte{position:absolute;top:100px;left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 640px));min-width:300px;padding:14px 20px 16px;background:#101e21f2;border:1px solid #ffffff30;border-left:4px solid #e9d58b;border-radius:8px;box-shadow:0 10px 40px #0005}
+.tu-karte[data-zustand=abgeschlossen]{border-left-color:#c6df99}
+.tu-karte h2{margin:4px 0 10px;font-size:17px;font-weight:500}
+.tu-karte[data-zustand=abgeschlossen] h2{color:#c6df99}
+.tu-fortschritt{display:flex;gap:4px;margin:0 0 10px;padding:0;list-style:none}
+.tu-fortschritt li{flex:1;height:5px;border-radius:3px;background:#ffffff1c}
+.tu-fortschritt li.erledigt{background:#c6df99}
+.tu-fortschritt li.aktiv{background:#e9d58b}
+.tu-taste{display:inline-block;margin:0 0 6px;padding:3px 9px;font:600 12px/1.4 inherit;letter-spacing:1px;color:#182522;background:#e9d58b;border-radius:3px}
+.tu-text{margin:0 0 4px;font-size:13px;line-height:1.5;color:#e3ebdc}
+.tu-aktionen{display:flex;gap:8px;margin-top:10px}
+.tu-aktionen button{padding:8px 14px;font-size:12px}
+.tu-aktionen .tu-leise{background:transparent;border:1px solid #ffffff30;color:#afc1b9}

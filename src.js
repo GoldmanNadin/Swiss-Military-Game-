@@ -8,6 +8,8 @@ import './src/audio/index.js';
 // Schiessstand-Mission (Issue #2)
 import { initSchiessstand } from './src/mission/schiessstand.js';
 import { istSchiessstandFlaeche } from './src/assets/schiessstand-anlage.js';
+// Tutorial Grundausbildung (Issue #12), Start über ui:mission-start { missionId: 'tutorial' }
+import { initTutorial } from './src/mission/tutorial.js';
 
 const scene = new T.Scene();
 scene.background = new T.Color('#a6c2c9');
@@ -85,6 +87,7 @@ box(6, 0.2, 1, 0xe4e5cf, 28, 0.2, 25);
 
 // Schiessstand-Mission (#2): Anlage, Zielscheiben (registerTarget), Ablauf und Anzeige
 const schiessstand = initSchiessstand({ scene, camera });
+const tutorial = initTutorial({ scene, camera }); // Tutorial (#12)
 
 const player = new T.Group();
 scene.add(player);
@@ -210,6 +213,7 @@ function reset() {
 
   // Schiessstand (#2): Zielscheiben schiessstand-ziel-1 … 5 neu registrieren, Übung zurücksetzen
   schiessstand.reset();
+  tutorial.reset(); // Tutorial (#12): laufendes Tutorial gilt als abgebrochen
   for (let i = 0; i < 4; i += 1) {
     const recruit = box(0.8, 1.8, 0.8, 0x728851, -14 - i * 3, 0.9, 4);
     recruit.userData.done = false;
@@ -305,6 +309,7 @@ function frame(now) {
   document.querySelector('#score').textContent = score;
   document.querySelector('#progress').textContent = `Ausbildung ${trained}/4 · Aufklärung ${recon ? '✓' : 'offen'}`;
   schiessstand.update(dt, player.position, names[role]); // Schiessstand (#2)
+  tutorial.update(dt, player.position, names[role]); // Tutorial (#12)
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
