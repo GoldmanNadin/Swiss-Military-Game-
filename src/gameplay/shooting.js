@@ -28,17 +28,60 @@ function isDescendantOf(object, roots) {
 }
 
 export class ShootingSystem {
-  constructor({ scene, camera, getShooterPosition, getShooterRole, ignoredRoots = [], onFeedback }) {
+  constructor({
+    scene,
+    camera,
+    getShooterPosition,
+    getShooterRole,
+    ignoredRoots = [],
+    onFeedback,
+    getMuzzlePosition = null,
+  }) {
     this.scene = scene;
     this.camera = camera;
     this.getShooterPosition = getShooterPosition;
     this.getShooterRole = getShooterRole;
     this.ignoredRoots = ignoredRoots;
     this.onFeedback = onFeedback;
+    this.getMuzzlePosition = getMuzzlePosition;
     this.raycaster = new T.Raycaster();
     this.reportOnce = createOutcomeGuard();
     this.lastShotAt = -Infinity;
     this.cooldownMs = 250;
+  }
+
+  collectHits() {
+    return this.raycaster
+      .intersectObjects(this.scene.children, true)
+      .filter((hit) => !isDescendantOf(hit.object, this.ignoredRoots));
+  }
+
+  // Fadenkreuz bestimmt den Zielpunkt. Der Schuss startet an der Mündung und
+  // läuft dorthin, damit er sichtbar dort trifft, wohin das Fadenkreuz zeigt.
+  intersectAim() {
+    this.raycaster.setFromCamera(new T.Vector2(0, 0), this.camera);
+    this.raycaster.near = 0;
+    this.raycaster.far = Infinity;
+    const cameraHits = this.collectHits();
+    const muzzle = this.getMuzzlePosition?.();
+    if (!muzzle) return cameraHits;
+
+    const aimPoint = cameraHits[0]?.point?.clone()
+      ?? this.camera.getWorldPosition(new T.Vector3()).addScaledVector(
+        this.camera.getWorldDirection(new T.Vector3()),
+        250,
+      );
+    const direction = aimPoint.clone().sub(muzzle);
+    const length = direction.length();
+    if (length < 0.05) return cameraHits;
+
+    this.raycaster.set(muzzle, direction.multiplyScalar(1 / length));
+    this.raycaster.near = 0.02;
+    this.raycaster.far = length + 0.3;
+    const muzzleHits = this.collectHits();
+    this.raycaster.near = 0;
+    this.raycaster.far = Infinity;
+    return muzzleHits;
   }
 
   fire(now = performance.now()) {
@@ -47,10 +90,7 @@ export class ShootingSystem {
 
     const timestamp = Date.now();
     const shotId = createShotId(timestamp);
-    this.raycaster.setFromCamera(new T.Vector2(0, 0), this.camera);
-    const intersections = this.raycaster
-      .intersectObjects(this.scene.children, true)
-      .filter((hit) => !isDescendantOf(hit.object, this.ignoredRoots));
+    const intersections = this.intersectAim();
     const firstHit = intersections[0];
     const targetHit = firstHit ? resolveTargetHit(firstHit) : null;
     const basePayload = {

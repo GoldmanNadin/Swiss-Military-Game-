@@ -1,6 +1,7 @@
 import * as T from 'three';
 import './style.css';
 import { InfantryCameraController } from './src/gameplay/infantry-camera.js';
+import { createInfantryVisual } from './src/gameplay/infantry-visual.js';
 import { ShootingSystem } from './src/gameplay/shooting.js';
 import { clearTargets } from './src/gameplay/targets.js';
 import { createCombatHud } from './src/ui/combat-hud.js';
@@ -11,6 +12,7 @@ import {
   isUiOverlayOpen,
 } from './src/ui/overlay.js';
 import './src/audio/index.js';
+import { installE2EHook } from './src/e2e-hook.js';
 // Schiessstand-Mission (Issue #2)
 import { initSchiessstand } from './src/mission/schiessstand.js';
 import { istSchiessstandFlaeche } from './src/assets/schiessstand-anlage.js';
@@ -114,6 +116,7 @@ const ausbilderUebung = initAusbilderUebung({
 
 const player = new T.Group();
 scene.add(player);
+installE2EHook(() => player.position);
 const names = ['Rekrut', 'Ausbilder', 'Geländewagen', 'Helikopter'];
 const keys = {};
 let role = 0;
@@ -128,23 +131,22 @@ let recruits = [];
 function model() {
   player.clear();
   rotor = null;
-  if (role < 2) {
-    box(0.8, 1.2, 0.6, role === 0 ? 0x536a42 : 0x948757, 0, 1, 0, player);
-    box(0.55, 0.5, 0.55, 0xd4b28c, 0, 1.9, 0, player);
-    box(0.7, 0.25, 0.7, 0x344a39, 0, 2.15, 0, player);
-    box(0.2, 0.2, 1.3, 0x263a38, 0.45, 1.2, -0.5, player);
-  } else if (role === 2) {
-    box(2, 1.1, 3.7, 0x4c6346, 0, 1, 0, player);
-    box(1.7, 0.9, 1.8, 0x829992, 0, 1.9, -0.2, player);
+  const visual = role < 2 ? createInfantryVisual(role) : new T.Group();
+  if (role >= 2) visual.name = 'Spieler-Darstellung';
+  player.add(visual);
+  player.userData.visual = visual;
+  if (role === 2) {
+    box(2, 1.1, 3.7, 0x4c6346, 0, 1, 0, visual);
+    box(1.7, 0.9, 1.8, 0x829992, 0, 1.9, -0.2, visual);
     for (const x of [-1.1, 1.1]) {
-      for (const z of [-1.2, 1.2]) box(0.5, 0.85, 0.85, 0x24332d, x, 0.6, z, player);
+      for (const z of [-1.2, 1.2]) box(0.5, 0.85, 0.85, 0x24332d, x, 0.6, z, visual);
     }
-  } else {
-    box(2.5, 1.7, 4.5, 0x506657, 0, 1.3, 0, player);
-    box(2, 1.2, 1.4, 0x91bac1, 0, 1.5, -2, player);
-    box(0.5, 0.6, 5, 0x506657, 0, 1.4, 4, player);
-    rotor = box(12, 0.12, 0.3, 0x283c38, 0, 2.5, 0, player);
-    for (const x of [-1.5, 1.5]) box(0.15, 0.15, 5, 0x263c37, x, 0.1, 0, player);
+  } else if (role > 2) {
+    box(2.5, 1.7, 4.5, 0x506657, 0, 1.3, 0, visual);
+    box(2, 1.2, 1.4, 0x91bac1, 0, 1.5, -2, visual);
+    box(0.5, 0.6, 5, 0x506657, 0, 1.4, 4, visual);
+    rotor = box(12, 0.12, 0.3, 0x283c38, 0, 2.5, 0, visual);
+    for (const x of [-1.5, 1.5]) box(0.15, 0.15, 5, 0x263c37, x, 0.1, 0, visual);
   }
 }
 
@@ -184,9 +186,8 @@ gameMenu = createGameMenu({
   shouldUsePointerLock: () => role < 2 && !hasOpenUiOverlay(),
 });
 
-const muzzleFlash = new T.PointLight(0xffc56b, 0, 4);
-muzzleFlash.position.set(0.25, -0.2, -1.1);
-camera.add(muzzleFlash);
+const muzzleFlash = new T.PointLight(0xffc56b, 0, 6);
+scene.add(muzzleFlash);
 
 const shooting = new ShootingSystem({
   scene,
@@ -194,6 +195,7 @@ const shooting = new ShootingSystem({
   getShooterPosition: () => player.position.clone().add(new T.Vector3(0, 1.4, 0)),
   getShooterRole: () => names[role],
   ignoredRoots: [player, camera],
+  getMuzzlePosition: () => cameraController.getMuzzleWorldPosition(),
   onFeedback(feedback) {
     combatHud.showShotFeedback(feedback);
   },
@@ -299,7 +301,8 @@ renderer.domElement.addEventListener('pointerdown', (event) => {
   const shotId = shooting.fire();
   if (!shotId) return;
   cameraController.kick();
-  muzzleFlash.intensity = 5;
+  muzzleFlash.position.copy(cameraController.getMuzzleWorldPosition());
+  muzzleFlash.intensity = 6;
   setTimeout(() => { muzzleFlash.intensity = 0; }, 45);
 });
 

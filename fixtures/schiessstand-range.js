@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { on } from '../src/core/events.js';
 import { InfantryCameraController } from '../src/gameplay/infantry-camera.js';
+import { createInfantryVisual } from '../src/gameplay/infantry-visual.js';
 import { ShootingSystem } from '../src/gameplay/shooting.js';
 import { clearTargets, registerTarget } from '../src/gameplay/targets.js';
 
@@ -24,11 +25,11 @@ function settle(controller) {
 }
 
 /**
- * Richtet das Fadenkreuz auf einen Punkt. Die Third-Person-Kamera sitzt
- * schräg hinter der Figur; die Schussrichtung ist die Kameramitte.
+ * Richtet das Fadenkreuz auf einen Punkt. Die Kamera liegt auf der Ziellinie
+ * durch die Augen; die Schussrichtung ist die Kameramitte.
  */
 export function aimCrosshairAt(controller, point) {
-  for (let pass = 0; pass < 3; pass += 1) {
+  for (let pass = 0; pass < 6; pass += 1) {
     settle(controller);
     const origin = controller.camera.getWorldPosition(new T.Vector3());
     const delta = point.clone().sub(origin);
@@ -53,7 +54,7 @@ let shotClock = 0;
  * Schiessstand ohne WebGL: echte Kamera, echter Raycast, registrierte Zielscheibe.
  * `distance` ist der Abstand der Scheibenmitte vom Schützenstandpunkt auf der Z-Achse.
  */
-export function createRange({ distance, firstPerson }) {
+export function createRange({ distance, firstPerson, level = false }) {
   installDomStub();
   clearTargets();
 
@@ -61,6 +62,9 @@ export function createRange({ distance, firstPerson }) {
   const camera = new T.PerspectiveCamera(55, 16 / 9, 0.1, 450);
   const player = new T.Group();
   player.position.set(0, 0, 0);
+  const visual = createInfantryVisual(0);
+  player.add(visual);
+  player.userData.visual = visual;
   scene.add(player);
 
   const controller = new InfantryCameraController({
@@ -98,13 +102,16 @@ export function createRange({ distance, firstPerson }) {
     getShooterPosition: () => player.position.clone().add(new T.Vector3(0, 1.4, 0)),
     getShooterRole: () => 'Rekrut',
     ignoredRoots: [player, camera],
+    getMuzzlePosition: () => controller.getMuzzleWorldPosition(),
   });
 
-  aimCrosshairAt(controller, targetCenter);
+  if (level) settle(controller);
+  else aimCrosshairAt(controller, targetCenter);
 
   return {
     scene,
     camera,
+    player,
     controller,
     targetCenter,
     distance,

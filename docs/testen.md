@@ -74,9 +74,17 @@ Wenn die Seite fehlt oder alt bleibt:
 
 Platzhalterklänge und der vorgeschlagene Speicher-Schlüssel stehen in `docs/audio.md`. Ton startet erst nach der ersten Taste oder dem ersten Klick. Der Smoke-Test macht keine Eingabe.
 
+## Schiessstand im Browser
+
+`npm run test:smoke` enthält zusätzlich `tests/mission-schiessstand.spec.js`. Dafür lädt der Test die Seite mit `?e2e=1`. Nur dann legt `src/e2e-hook.js` den Event-Bus und die Spielerposition auf `window.__alpenwacht` (`on`, `emit`, `position`). Ohne den Parameter, also im normalen Spiel und auf GitHub Pages, bleibt diese Variable undefiniert. Der Test startet die Mission mit `ui:mission-start`, geht Einweisung und beide Schiessphasen durch und erwartet `mission:completed` mit `bestanden`, `punkte` und `treffer`. Ein zweiter Test bricht die Einweisung über «Einsatz neu starten» ab und erwartet `mission:aborted`.
+
+## Menü, Tutorial und Einstellungen im Browser
+
+`tests/menue-tutorial.spec.js` läuft mit `npm run test:smoke` und `?e2e=1`. Das Tutorial startet aus dem Hauptmenü und durchläuft alle sieben Schritte. Danach muss genau ein `mission:completed` kommen; Taste E beim Ausbilder öffnet die Schiessstand-Einweisung. Ein weiterer Test prüft, dass Pause, Einstellungen, Briefing und Auswertung die Mauserfassung lösen und ihre Buttons ohne erzwungenen Klick erreichbar sind. Die Lautstärke wird geändert und muss nach `page.reload()` in der Oberfläche und unter `alpenwacht:einstellungen` gleich bleiben.
+
 ## Treffer-Regression
 
-`npm test` führt auch `test/schiessstand-regression.test.js` aus. Der Aufbau des Stands liegt in `fixtures/schiessstand-range.js`. Auf 10, 25 und 50 m, in der Ego- und in der Third-Person-Perspektive, muss ein Schuss mit Fadenkreuz auf der Scheibenmitte das Zentrum treffen. Ein Hindernis davor ergibt `shot:missed` und kein `hit:confirmed`. Jedes `shotId` hat genau ein Ergebnis. Der Test nutzt den vorhandenen Raycast ohne WebGL. CI führt `npm test` vor dem Produktionsbuild aus.
+`npm test` führt auch `test/schiessstand-regression.test.js` aus. Der Aufbau des Stands liegt in `fixtures/schiessstand-range.js`. Auf 10, 25 und 50 m, in der Ego- und in der Third-Person-Perspektive, muss ein Schuss mit Fadenkreuz auf der Scheibenmitte das Zentrum treffen. In der Third-Person-Ansicht bleibt das Fadenkreuz ohne Neigung nahe der Augenhöhe (Abweichung unter 0,25 m, vorher 0,70 m). Ein Hindernis davor ergibt `shot:missed` und kein `hit:confirmed`. Jedes `shotId` hat genau ein Ergebnis. Der Test nutzt den vorhandenen Raycast ohne WebGL. CI führt `npm test` vor dem Produktionsbuild aus. Der Schussweg ist in [waffe-kamera.md](waffe-kamera.md) beschrieben.
 
 ```bash
 npm test

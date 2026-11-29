@@ -34,3 +34,7 @@ Schiessstand-Briefing, dessen Auswertung, das Tutorial-Briefing und der
 Dialog der Ausbilder-Übung (`ausbilder-dialog`). Mehrere
 gleichzeitig sichtbare Overlays werden getrennt verfolgt, damit das Schliessen
 eines Elements nicht versehentlich den Mausblick eines anderen aktiviert.
+
+Gewehr, Ego-Ansicht und das Fadenkreuz der Third-Person-Ansicht stehen in
+[waffe-kamera.md](waffe-kamera.md). Die Overlay-Regeln oben gelten dafür
+unverändert.
