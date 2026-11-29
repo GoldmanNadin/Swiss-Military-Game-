@@ -1,0 +1,4 @@
+/* Alpenwacht – Beschriftung der 3D-Zielmarkierung */
+.zm-label{position:absolute;transform:translate(-50%,-100%);padding:5px 10px;background:#122326dd;border:1px solid #e9d58b88;border-radius:4px;color:#f1e6b8;font-size:12px;letter-spacing:.5px;white-space:nowrap;pointer-events:none}
+.zm-label.zm-rand{border-color:#e9d58b;background:#122326f2}
+.zm-label[hidden]{display:none}
