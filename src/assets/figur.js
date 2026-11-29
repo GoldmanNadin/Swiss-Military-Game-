@@ -15,15 +15,15 @@ function mesh(parent, geo, farbe, x, y, z) {
   return m;
 }
 
-function arm(parent, seite) {
+function arm(parent, seite, farbe) {
   const schulter = new T.Group();
   schulter.position.set(seite * 0.24, 1.42, 0);
   parent.add(schulter);
-  mesh(schulter, new T.CapsuleGeometry(0.055, 0.26, 4, 8), TARN, 0, -0.17, 0);
+  mesh(schulter, new T.CapsuleGeometry(0.055, 0.26, 4, 8), farbe, 0, -0.17, 0);
   const ellbogen = new T.Group();
   ellbogen.position.y = -0.33;
   schulter.add(ellbogen);
-  mesh(ellbogen, new T.CapsuleGeometry(0.048, 0.22, 4, 8), TARN, 0, -0.14, 0);
+  mesh(ellbogen, new T.CapsuleGeometry(0.048, 0.22, 4, 8), farbe, 0, -0.14, 0);
   mesh(ellbogen, new T.SphereGeometry(0.045, 8, 6), HAUT, 0, -0.3, 0);
   return { schulter, ellbogen };
 }
@@ -34,19 +34,30 @@ function arm(parent, seite) {
  * @param {'gewehr'|'klemmbrett'|null} [o.ausruestung]
  * @param {'stehen'|'anschlag'} [o.haltung]
  * @param {boolean} [o.gehoerschutz]
+ * @param {number} [o.tarn] Uniformfarbe, Standard bleibt der bisherige Tarn
+ * @param {number} [o.tarnDunkel]
+ * @param {boolean} [o.abzeichen] helles Armband, Kennzeichen der Verbündeten
  */
-export function createSoldatFigur({ kopf = 'helm', ausruestung = null, haltung = 'stehen', gehoerschutz = false } = {}) {
+export function createSoldatFigur({
+  kopf = 'helm',
+  ausruestung = null,
+  haltung = 'stehen',
+  gehoerschutz = false,
+  tarn = TARN,
+  tarnDunkel = TARN_DUNKEL,
+  abzeichen = false,
+} = {}) {
   const g = new T.Group();
   g.name = 'Soldat';
 
   for (const x of [-0.1, 0.1]) {
-    mesh(g, new T.CapsuleGeometry(0.075, 0.62, 4, 8), TARN, x, 0.5, 0);
+    mesh(g, new T.CapsuleGeometry(0.075, 0.62, 4, 8), tarn, x, 0.5, 0);
     mesh(g, new T.BoxGeometry(0.12, 0.1, 0.26), 0x2a2622, x, 0.05, 0.04);
   }
-  mesh(g, new T.BoxGeometry(0.4, 0.2, 0.24), TARN, 0, 0.92, 0);
+  mesh(g, new T.BoxGeometry(0.4, 0.2, 0.24), tarn, 0, 0.92, 0);
   mesh(g, new T.BoxGeometry(0.42, 0.05, 0.25), 0x2f2f28, 0, 1.0, 0);
-  mesh(g, new T.BoxGeometry(0.44, 0.44, 0.26), TARN, 0, 1.24, 0);
-  mesh(g, new T.BoxGeometry(0.38, 0.3, 0.06), TARN_DUNKEL, 0, 1.26, 0.14);
+  mesh(g, new T.BoxGeometry(0.44, 0.44, 0.26), tarn, 0, 1.24, 0);
+  mesh(g, new T.BoxGeometry(0.38, 0.3, 0.06), tarnDunkel, 0, 1.26, 0.14);
   mesh(g, new T.CylinderGeometry(0.05, 0.055, 0.08, 8), HAUT, 0, 1.5, 0);
   const kopfMesh = mesh(g, new T.SphereGeometry(0.105, 14, 10), HAUT, 0, 1.63, 0);
   kopfMesh.scale.set(0.9, 1.08, 0.98);
@@ -56,9 +67,9 @@ export function createSoldatFigur({ kopf = 'helm', ausruestung = null, haltung =
     barett.rotation.z = 0.22;
     barett.scale.set(1, 1, 1.05);
   } else {
-    const helm = mesh(g, new T.SphereGeometry(0.132, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), TARN_DUNKEL, 0, 1.64, -0.005);
+    const helm = mesh(g, new T.SphereGeometry(0.132, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), tarnDunkel, 0, 1.64, -0.005);
     helm.scale.set(1, 0.9, 1.08);
-    mesh(g, new T.CylinderGeometry(0.14, 0.14, 0.02, 16), TARN_DUNKEL, 0, 1.64, -0.005);
+    mesh(g, new T.CylinderGeometry(0.14, 0.14, 0.02, 16), tarnDunkel, 0, 1.64, -0.005);
   }
   if (gehoerschutz) {
     for (const x of [-0.11, 0.11]) {
@@ -67,8 +78,12 @@ export function createSoldatFigur({ kopf = 'helm', ausruestung = null, haltung =
     }
   }
 
-  const links = arm(g, -1);
-  const rechts = arm(g, 1);
+  const links = arm(g, -1, tarn);
+  const rechts = arm(g, 1, tarn);
+  if (abzeichen) {
+    const band = mesh(links.schulter, new T.CylinderGeometry(0.064, 0.064, 0.045, 12), 0xd5e0bf, 0, -0.14, 0);
+    band.name = 'Abzeichen';
+  }
 
   if (ausruestung === 'klemmbrett') {
     links.schulter.rotation.x = -0.35;

@@ -195,7 +195,7 @@ export function createSchiessstandAnlage() {
   ausbilder.rotation.y = -Math.PI / 2 - 0.5;
   g.add(ausbilder);
   for (const nr of [1, 5]) {
-    const r = createSoldatFigur({ kopf: 'helm', ausruestung: 'gewehr', haltung: 'anschlag', gehoerschutz: true });
+    const r = createSoldatFigur({ kopf: 'helm', ausruestung: 'gewehr', haltung: 'anschlag', gehoerschutz: true, abzeichen: true });
     r.position.copy(standPosition(nr));
     r.rotation.y = Math.PI / 2;
     g.add(r);
