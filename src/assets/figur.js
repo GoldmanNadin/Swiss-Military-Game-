@@ -82,10 +82,10 @@ export function createSoldatFigur({ kopf = 'helm', ausruestung = null, haltung =
       // Gewehr in Blickrichtung (+Z) an der rechten Schulter
       gewehr.rotation.y = Math.PI;
       gewehr.position.set(0.17, 1.47, 0.08);
-      rechts.schulter.rotation.set(-1.0, 0, 0.35);
-      rechts.ellbogen.rotation.x = -0.9;
-      links.schulter.rotation.set(-1.35, 0, -0.45);
-      links.ellbogen.rotation.x = -0.2;
+      rechts.schulter.rotation.set(-0.5, 0, -0.35);
+      rechts.ellbogen.rotation.x = -1.3;
+      links.schulter.rotation.set(-1.3, 0, 0.55);
+      links.ellbogen.rotation.x = -0.25;
     } else {
       // Gewehr schräg vor dem Körper
       gewehr.rotation.set(-Math.PI / 2 + 0.35, Math.PI, 0.9);

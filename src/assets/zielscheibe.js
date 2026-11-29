@@ -1,4 +1,4 @@
-// Alpenwacht – Klappscheibe mit Trefferzonen und sichtbarer Trefferanzeige.
+// Alpenwacht – Zielscheibe mit Trefferzonen, Einschusslöchern und Zeigerkelle als Trefferanzeige.
 //
 // Lokale Koordinaten: Ursprung am Boden zwischen den Pfosten, Scheibe zeigt nach +Z.
 // `trefferObjekt` (Scheibenmitte = Ursprung, Scheibe in der XY-Ebene) und `zonen` (radial)
@@ -13,6 +13,9 @@ export const SCHEIBE = Object.freeze({
   radien: { zentrum: 0.1, innen: 0.25, aussen: 0.42 },
 });
 
+const KELLE_UNTEN = 0.45;
+const KELLE_OBEN = 1.55;
+const KELLE_FARBEN = { Zentrum: 0xe9c94a, Innenring: 0x9fd05a, Aussenring: 0xf1eee4, Scheibenrand: 0x8a8f8b };
 const FARBEN = { Scheibenrand: 0xd6cdaa, Aussenring: 0xf1eee4, Innenring: 0x262a29, Zentrum: 0xf1eee4 };
 
 /** Radiale Trefferzonen in Scheiben-Koordinaten, Format von registerTarget(). */
@@ -54,13 +57,21 @@ export function createZielscheibe({ id, nummer }) {
   nummernSchild.position.set(0, 2.3, -0.12);
   root.add(nummernSchild);
 
-  // Scharnier an der Unterkante: Scheibe kippt nach hinten weg.
-  const scharnier = new T.Group();
-  scharnier.position.set(0, SCHEIBE.mitteHoehe - SCHEIBE.hoehe / 2, 0);
-  root.add(scharnier);
+  // Die Scheibe selbst bewegt sich nicht: Folgeschüsse (alle 250 ms möglich) treffen immer dieselbe Fläche.
   const scheibe = new T.Group();
-  scheibe.position.y = SCHEIBE.hoehe / 2;
-  scharnier.add(scheibe);
+  scheibe.position.y = SCHEIBE.mitteHoehe;
+  root.add(scheibe);
+
+  // Zeigerkelle neben der Scheibe: kommt nach jedem Treffer hinter der Mauer hoch, Farbe = Zone.
+  const kelle = new T.Group();
+  kelle.position.set(-0.95, KELLE_UNTEN, 0.05);
+  root.add(kelle);
+  const stiel = new T.Mesh(new T.BoxGeometry(0.04, 1.0, 0.04), holz);
+  stiel.position.y = -0.5;
+  kelle.add(stiel);
+  const kellenMat = new T.MeshStandardMaterial({ color: KELLE_FARBEN.Zentrum, roughness: 0.6, side: T.DoubleSide });
+  const kellenScheibe = new T.Mesh(new T.CircleGeometry(0.16, 20), kellenMat);
+  kelle.add(kellenScheibe);
 
   const zonen = {};
   const brett = new T.Mesh(new T.BoxGeometry(SCHEIBE.breite, SCHEIBE.hoehe, 0.03), zoneMaterial(FARBEN.Scheibenrand));
@@ -105,10 +116,10 @@ export function createZielscheibe({ id, nummer }) {
   scheibe.add(zeiger);
   const loecher = [];
 
-  let kippZeit = -1;
+  let kellenZeit = -1;
   let blinkZone = null;
   let blinkZeit = 0;
-  const KIPP_DAUER = 0.75;
+  const KELLEN_DAUER = 1.3;
   const tmp = new T.Vector3();
 
   function zeigeTreffer(hitPoint, zone) {
@@ -122,7 +133,8 @@ export function createZielscheibe({ id, nummer }) {
     zeiger.position.x = tmp.x;
     zeiger.position.y = tmp.y;
     zeiger.visible = true;
-    kippZeit = 0;
+    kellenMat.color.setHex(KELLE_FARBEN[zone] ?? KELLE_FARBEN.Scheibenrand);
+    kellenZeit = 0;
     if (blinkZone) blinkZone.material.emissiveIntensity = 0;
     blinkZone = zonen[zone] ?? null;
     blinkZeit = 0;
@@ -132,22 +144,23 @@ export function createZielscheibe({ id, nummer }) {
     for (const l of loecher) scheibe.remove(l);
     loecher.length = 0;
     zeiger.visible = false;
-    kippZeit = -1;
-    scharnier.rotation.x = 0;
+    kellenZeit = -1;
+    kelle.position.y = KELLE_UNTEN;
     if (blinkZone) blinkZone.material.emissiveIntensity = 0;
     blinkZone = null;
   }
 
   function update(dt) {
-    if (kippZeit >= 0) {
-      kippZeit += dt;
-      const t = kippZeit / KIPP_DAUER;
-      // schnell weg (Zeigerverfahren), kurz unten, dann wieder hoch
-      const winkel = t < 0.3 ? t / 0.3 : t < 0.5 ? 1 : Math.max(0, 1 - (t - 0.5) / 0.5);
-      scharnier.rotation.x = -winkel * 1.25;
+    if (kellenZeit >= 0) {
+      kellenZeit += dt;
+      const t = kellenZeit / KELLEN_DAUER;
+      const hub = t < 0.15 ? t / 0.15 : t < 0.75 ? 1 : Math.max(0, 1 - (t - 0.75) / 0.25);
+      kelle.position.y = KELLE_UNTEN + (KELLE_OBEN - KELLE_UNTEN) * hub;
+      kelle.rotation.z = hub < 1 ? 0 : Math.sin(kellenZeit * 12) * 0.12;
       if (t >= 1) {
-        kippZeit = -1;
-        scharnier.rotation.x = 0;
+        kellenZeit = -1;
+        kelle.position.y = KELLE_UNTEN;
+        kelle.rotation.z = 0;
       }
     }
     if (blinkZone) {

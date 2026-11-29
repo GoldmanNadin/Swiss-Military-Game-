@@ -191,8 +191,8 @@ export function initSchiessstand({ scene, camera }) {
         return `Feuer frei! Noch ${z.verbleibend} Schuss auf Scheibe ${EIGENER_STAND}.${zielen}`;
       case ZUSTAND.AUSWERTUNG:
         return z.ergebnis.bestanden
-          ? 'Übung bestanden. Drücke E am Stand, um sie zu wiederholen.'
-          : 'Nicht bestanden. Drücke E am Stand, um die Übung zu wiederholen.';
+          ? 'Übung bestanden. Drücke E auf der Anlage, um sie zu wiederholen.'
+          : 'Nicht bestanden. Drücke E auf der Anlage, um die Übung zu wiederholen.';
       default:
         return '';
     }
