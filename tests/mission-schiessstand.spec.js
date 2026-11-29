@@ -18,9 +18,15 @@ function watchErrors(page) {
 }
 
 async function openRange(page) {
+  await page.addInitScript(() => {
+    Element.prototype.requestPointerLock = () => Promise.resolve();
+    Document.prototype.exitPointerLock = () => {};
+  });
   const response = await page.goto('./?e2e=1');
   expect(response?.ok(), `Unerwarteter HTTP-Status ${response?.status()}`).toBeTruthy();
   await expect(page.locator('#scene canvas')).toBeVisible();
+  await page.locator('#game-menu button[data-action="play"]').click();
+  await expect(page.locator('#game-menu')).toBeHidden();
   await expect(page.locator('#mission-schiessstand')).toBeVisible();
   await expect.poll(() => page.evaluate(() => typeof window.__alpenwacht?.emit)).toBe('function');
   await page.evaluate(() => {
