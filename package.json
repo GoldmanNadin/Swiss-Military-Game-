@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test"
+    "test": "node --test",
+    "test:smoke": "playwright test"
   },
   "repository": {
     "type": "git",
@@ -24,5 +25,8 @@
   "dependencies": {
     "three": "^0.187.0",
     "vite": "^8.4.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
   }
 }
