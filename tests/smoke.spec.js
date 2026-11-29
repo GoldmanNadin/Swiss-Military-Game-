@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { pagesBase } from '../vite.config.js';
 
 // Konsolenfehler und unbehandelte Ausnahmen lassen den Test fehlschlagen.
 // Es gibt keine Allowlist: im aktuellen Prototyp trat kein Konsolenfehler auf.
@@ -21,9 +22,10 @@ test('Produktionsbuild zeigt eine WebGL-Leinwand ohne Konsolenfehler', async ({ 
     pageErrors.push(error.stack || error.message);
   });
 
-  const response = await page.goto('/');
+  const response = await page.goto('./');
   expect(response, 'Die Seite muss antworten.').not.toBeNull();
   expect(response.ok(), `Unerwarteter HTTP-Status ${response.status()}`).toBeTruthy();
+  expect(new URL(page.url()).pathname.startsWith(pagesBase)).toBeTruthy();
   await expect(page).toHaveTitle(/Alpenwacht/);
 
   const canvas = page.locator('#scene canvas');

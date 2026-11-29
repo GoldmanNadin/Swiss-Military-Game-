@@ -20,7 +20,7 @@ npm run build
 npm run preview
 ```
 
-`npm run build` schreibt den Build nach `dist/`. `npm run preview` liefert genau diesen Build aus.
+`npm run build` schreibt den Build nach `dist/`. Dieser Build ist für GitHub Pages vorbereitet: Skripte und Styles liegen unter `/Swiss-Military-Game-/`. `npm run preview` liefert genau diesen Build unter demselben Pfad aus, zum Beispiel `http://127.0.0.1:4173/Swiss-Military-Game-/`. `npm run dev` bleibt bei `/` und ist davon nicht betroffen.
 
 ## Smoke-Test
 
@@ -38,7 +38,7 @@ npx playwright install --with-deps chromium
 npm run test:smoke
 ```
 
-`npm run test:smoke` startet `vite preview` selbst und erwartet einen vorhandenen Build. Der HTML-Bericht liegt anschliessend in `playwright-report/`.
+`npm run test:smoke` startet `vite preview` selbst und erwartet einen vorhandenen Build. Der Test öffnet den Pages-Pfad `/Swiss-Military-Game-/`, nicht die Wurzel `/`. Der HTML-Bericht liegt anschliessend in `playwright-report/`.
 
 Konsolenfehler werden nicht ausgefiltert. Im geprüften Prototyp trat keiner auf. Das einmalige Auslesen eines Bildpunkts kann in Chromium die Warnung «GPU stall due to ReadPixels» erzeugen. Das ist eine Performance-Warnung des Browsers wegen dieser Prüfung, kein Spielfehler. Warnungen beenden den Test nicht. Eine Allowlist gibt es nur, wenn eine klar harmlose Drittanbieter- oder Browser-Meldung tatsächlich auftritt und in `tests/smoke.spec.js` begründet wird. Spielcode wird in diesem Branch nicht geändert, um einen echten Fehler zu verstecken.
 
@@ -52,3 +52,19 @@ Bei Push und Pull Request nach `main` führt `.github/workflows/ci.yml` aus:
 4. `npm run test:smoke`
 
 Schlägt ein Schritt fehl, lädt der Workflow den Playwright-Bericht (`playwright-report/` und `test-results/`) als Artifact hoch.
+
+## Online-Version
+
+Ohne lokale Installation spielbar unter:
+
+https://goldmannadin.github.io/Swiss-Military-Game-/
+
+Ein Push auf `main` startet den Workflow «Deploy» (`.github/workflows/deploy.yml`). Er baut das Spiel, führt denselben Smoke-Test aus und lädt `dist/` erst danach als Pages-Artifact hoch. Der Job «GitHub Pages» hängt an diesem Job (`needs`). Schlägt der Build oder der Smoke-Test fehl, wird nichts veröffentlicht. Der Pull-Request-Check in «CI» prüft dieselben Befehle, veröffentlicht aber nicht.
+
+Nach dem Push dauert das meist wenige Minuten. Die ausgelieferte Kopie kann danach noch etwa eine Minute hinter dem grünen Deploy-Lauf liegen.
+
+Wenn die Seite fehlt oder alt bleibt:
+
+1. Im Reiter Actions den Lauf «Deploy» öffnen. Ein roter Smoke-Test oder Build stoppt die Veröffentlichung. «CI» allein aktualisiert die Seite nicht.
+2. GitHub Pages muss als Quelle «GitHub Actions» verwenden. Klickpfad: Repository → Settings → Pages → Build and deployment → Source → GitHub Actions. Direkte Adresse: https://github.com/GoldmanNadin/Swiss-Military-Game-/settings/pages
+3. Die Adresse oben genau so öffnen, inklusive des Repository-Namens `Swiss-Military-Game-`, und die Seite hart neu laden.
