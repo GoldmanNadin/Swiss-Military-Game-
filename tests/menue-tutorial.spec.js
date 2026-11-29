@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.describe.configure({ timeout: 90_000 });
+test.describe.configure({ timeout: 120_000 });
 
 const SETTINGS_KEY = 'alpenwacht:einstellungen';
 
@@ -69,9 +69,32 @@ async function positionOf(page) {
   return page.evaluate(() => window.__alpenwacht.position());
 }
 
-/** Tastenwirkung nach dem Umschauen: W zeigt nicht mehr zuverlässig nach −Z. */
+async function probeMoveKey(page, dx, dz) {
+  let bestKey = null;
+  let bestGain = 0.05;
+  for (const key of ['w', 'a', 's', 'd']) {
+    const before = await positionOf(page);
+    await page.keyboard.down(key);
+    await page.waitForTimeout(350);
+    await page.keyboard.up(key);
+    const after = await positionOf(page);
+    const gain = (after.x - before.x) * dx + (after.z - before.z) * dz;
+    if (gain > bestGain) {
+      bestGain = gain;
+      bestKey = key;
+    }
+  }
+  return bestKey;
+}
+
+/**
+ * Tastenwirkung nach dem Umschauen: W zeigt nicht mehr zuverlässig nach −Z.
+ * Ein einzelner Puls kann in CI zwischen zwei langsame Bilder fallen und
+ * nichts bewegen. Deshalb wird eine leere Runde nicht als Abbruch gewertet.
+ */
 async function walkTo(page, x, z, radius) {
-  const deadline = Date.now() + 40_000;
+  const deadline = Date.now() + 35_000;
+  let key = null;
   try {
     while (Date.now() < deadline) {
       const position = await positionOf(page);
@@ -80,24 +103,18 @@ async function walkTo(page, x, z, radius) {
       const arrived = Math.hypot(dx, dz) <= radius;
       const completed = await page.evaluate(() => (window.__e2e?.completed?.length ?? 0) > 0);
       if (arrived || completed) return;
-      let bestKey = null;
-      let bestGain = 0;
-      for (const key of ['w', 'a', 's', 'd']) {
-        const before = await positionOf(page);
-        await page.keyboard.down(key);
-        await page.waitForTimeout(140);
-        await page.keyboard.up(key);
-        const after = await positionOf(page);
-        const gain = (after.x - before.x) * dx + (after.z - before.z) * dz;
-        if (gain > bestGain) {
-          bestGain = gain;
-          bestKey = key;
-        }
+      if (!key) {
+        key = await probeMoveKey(page, dx, dz);
+        if (!key) await page.waitForTimeout(200);
+        continue;
       }
-      if (!bestKey) break;
-      await page.keyboard.down(bestKey);
-      await page.waitForTimeout(220);
-      await page.keyboard.up(bestKey);
+      const before = await positionOf(page);
+      await page.keyboard.down(key);
+      await page.waitForTimeout(500);
+      await page.keyboard.up(key);
+      const after = await positionOf(page);
+      const gain = (after.x - before.x) * dx + (after.z - before.z) * dz;
+      if (gain <= 0.05) key = null;
     }
   } finally {
     await releaseMoveKeys(page);
@@ -149,6 +166,7 @@ test('Tutorial: sieben Schritte, ein Abschluss, dann E zum Schiessstand', async 
   // damit paused. «Tutorial beginnen» hebt die Pause nicht auf. Ein Klick ins
   // Bild holt die Erfassung zurück und gibt die Bewegung frei.
   await page.locator('#scene canvas').click();
+  await expect.poll(() => pointerLockOnCanvas(page)).toBe(true);
   await walkTo(page, 0, 26, 2);
   await expect.poll(() => tutorialTitle(page)).toContain('Umschauen');
 
