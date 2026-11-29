@@ -13,6 +13,7 @@ import {
 } from './src/ui/overlay.js';
 import './src/audio/index.js';
 import { installE2EHook } from './src/e2e-hook.js';
+import { on } from './src/core/events.js';
 // Schiessstand-Mission (Issue #2)
 import { initSchiessstand } from './src/mission/schiessstand.js';
 import { istSchiessstandFlaeche } from './src/assets/schiessstand-anlage.js';
@@ -163,14 +164,39 @@ const cameraController = new InfantryCameraController({
   player,
   isPaused: () => hasOpenUiOverlay(),
   onPauseChange(value) {
+    // Ein Overlay hat die Maus freigegeben oder der Lock kommt zu spät zurück.
+    // Die Pause hängt dann nicht am Lock, sondern am offenen Overlay.
+    if (hasOpenUiOverlay()) {
+      if (!value && document.pointerLockElement) document.exitPointerLock();
+      return;
+    }
     paused = value;
-    if (value && hasOpenUiOverlay()) return;
     gameMenu?.handlePointerPause(value);
   },
   onPerspectiveChange(firstPerson) {
     combatHud?.setPerspective(firstPerson);
   },
 });
+
+function requestLookLock() {
+  if (role >= 2 || hasOpenUiOverlay()) return;
+  try {
+    const pending = cameraController.lock();
+    if (pending && typeof pending.then === 'function') pending.catch(() => {});
+  } catch {
+    // Headless und SwiftShader lehnen die Mauserfassung ab. Laufen bleibt möglich.
+  }
+}
+
+on('ui:overlay-open', () => {
+  paused = true;
+});
+on('ui:overlay-close', () => {
+  if (hasOpenUiOverlay()) return;
+  paused = false;
+  requestLookLock();
+});
+
 combatHud = createCombatHud();
 gameMenu = createGameMenu({
   onResume: () => cameraController.lock(),

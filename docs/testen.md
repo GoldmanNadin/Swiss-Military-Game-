@@ -80,7 +80,7 @@ Platzhalterklänge und der vorgeschlagene Speicher-Schlüssel stehen in `docs/au
 
 ## Menü, Tutorial und Einstellungen im Browser
 
-`tests/menue-tutorial.spec.js` läuft mit `npm run test:smoke` und `?e2e=1`. Das Tutorial startet aus dem Hauptmenü und durchläuft alle sieben Schritte. Danach muss genau ein `mission:completed` kommen; Taste E beim Ausbilder öffnet die Schiessstand-Einweisung. Ein weiterer Test prüft, dass Pause, Einstellungen, Briefing und Auswertung die Mauserfassung lösen und ihre Buttons ohne erzwungenen Klick erreichbar sind. Die Lautstärke wird geändert und muss nach `page.reload()` in der Oberfläche und unter `alpenwacht:einstellungen` gleich bleiben.
+`tests/menue-tutorial.spec.js` läuft mit `npm run test:smoke` und `?e2e=1`. Das Tutorial startet aus dem Hauptmenü und durchläuft alle sieben Schritte. Nach «Tutorial beginnen» läuft die Figur mit W, ohne einen weiteren Klick ins Bild. Danach muss genau ein `mission:completed` kommen; Taste E beim Ausbilder öffnet die Schiessstand-Einweisung. Escape öffnet das Pause-Menü, löst die Mauserfassung und hält die Figur an; «Fortsetzen» gibt die Bewegung zurück. Ein weiterer Test prüft, dass Pause, Einstellungen, Briefing und Auswertung die Mauserfassung lösen und ihre Buttons ohne erzwungenen Klick erreichbar sind. Die Lautstärke wird geändert und muss nach `page.reload()` in der Oberfläche und unter `alpenwacht:einstellungen` gleich bleiben.
 
 ## Treffer-Regression
 

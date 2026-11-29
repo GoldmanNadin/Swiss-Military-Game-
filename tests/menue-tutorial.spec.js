@@ -136,17 +136,55 @@ function assertNoErrors(errors) {
   expect(errors.consoleErrors, errors.consoleErrors.join('\n')).toEqual([]);
 }
 
-test.fixme('Bug: Nach «Tutorial beginnen» bewegt W die Figur nicht, bis erneut ins Bild geklickt wird', async ({ page }) => {
+test('Nach «Tutorial beginnen» läuft die Figur sofort mit W', async ({ page }) => {
+  const errors = watchErrors(page);
   await installPointerLockShim(page);
   await openE2E(page);
   await page.locator('#game-menu button[data-mission-id="tutorial"]').click();
   await page.locator('#mission-tutorial button', { hasText: 'Tutorial beginnen' }).click();
-  const before = await page.evaluate(() => window.__alpenwacht.position());
+  await expect.poll(() => tutorialTitle(page)).toContain('Bewegen');
+  const before = await positionOf(page);
   await page.keyboard.down('w');
   await page.waitForTimeout(800);
   await page.keyboard.up('w');
-  const after = await page.evaluate(() => window.__alpenwacht.position());
+  const after = await positionOf(page);
   expect(Math.hypot(after.x - before.x, after.z - before.z)).toBeGreaterThan(1);
+  assertNoErrors(errors);
+});
+
+test('Escape pausiert, Fortsetzen gibt die Bewegung zurück', async ({ page }) => {
+  const errors = watchErrors(page);
+  await installPointerLockShim(page);
+  await openE2E(page);
+  await page.locator('#game-menu button[data-action="play"]').click();
+  await expect(page.locator('#game-menu')).toBeHidden();
+
+  const before = await positionOf(page);
+  await page.keyboard.down('w');
+  await page.waitForTimeout(800);
+  await page.keyboard.up('w');
+  const moved = await positionOf(page);
+  expect(Math.hypot(moved.x - before.x, moved.z - before.z)).toBeGreaterThan(1);
+
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#game-menu [data-screen="pause"]')).toBeVisible();
+  expect(await pointerLockOnCanvas(page)).toBe(false);
+  const pausedAt = await positionOf(page);
+  await page.keyboard.down('w');
+  await page.waitForTimeout(800);
+  await page.keyboard.up('w');
+  const stayed = await positionOf(page);
+  expect(Math.hypot(stayed.x - pausedAt.x, stayed.z - pausedAt.z)).toBeLessThan(0.05);
+
+  await page.locator('#game-menu button[data-action="resume"]').click();
+  await expect(page.locator('#game-menu')).toBeHidden();
+  const resumeAt = await positionOf(page);
+  await page.keyboard.down('w');
+  await page.waitForTimeout(800);
+  await page.keyboard.up('w');
+  const after = await positionOf(page);
+  expect(Math.hypot(after.x - resumeAt.x, after.z - resumeAt.z)).toBeGreaterThan(1);
+  assertNoErrors(errors);
 });
 
 test('Tutorial: sieben Schritte, ein Abschluss, dann E zum Schiessstand', async ({ page }) => {
@@ -161,12 +199,6 @@ test('Tutorial: sieben Schritte, ein Abschluss, dann E zum Schiessstand', async 
   expect(await pointerLockOnCanvas(page)).toBe(false);
   await page.locator('#mission-tutorial button', { hasText: 'Tutorial beginnen' }).click();
   await expect.poll(() => tutorialTitle(page)).toContain('Bewegen');
-
-  // Bekannter Fehler: die Briefing-Einblendung löst die Mauserfassung und setzt
-  // damit paused. «Tutorial beginnen» hebt die Pause nicht auf. Ein Klick ins
-  // Bild holt die Erfassung zurück und gibt die Bewegung frei.
-  await page.locator('#scene canvas').click();
-  await expect.poll(() => pointerLockOnCanvas(page)).toBe(true);
   await walkTo(page, 0, 26, 2);
   await expect.poll(() => tutorialTitle(page)).toContain('Umschauen');
 
