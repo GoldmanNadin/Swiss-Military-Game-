@@ -1,5 +1,9 @@
 import { on } from '../core/events.js';
-import { readAudioSettings, writeAudioSettings } from './settings.js';
+import {
+  audioSettingsFromUi,
+  readAudioSettings,
+  writeAudioSettings,
+} from './settings.js';
 import { createWind, proceduralSounds } from './sounds.js';
 
 const UNLOCK_EVENTS = ['pointerdown', 'keydown', 'click'];
@@ -48,6 +52,11 @@ export class AudioManager {
     this.listen('hit:confirmed', 'hit');
     this.listen('shot:missed', 'miss');
     this.listen('ui:click', 'click');
+    const unsubscribeSettings = this.busOn('settings:changed', (settings) => {
+      this.settings = audioSettingsFromUi(settings);
+      this.applySettings();
+    });
+    if (typeof unsubscribeSettings === 'function') this.cleanups.push(unsubscribeSettings);
     return () => this.dispose();
   }
 

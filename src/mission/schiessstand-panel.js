@@ -2,8 +2,10 @@
 // und Dialog für Einweisung und Auswertung. Reines DOM, gestaltet passend zum Prototyp-HUD.
 import './schiessstand.css';
 import { ZONEN, ZUSTAND, PHASEN, BESTEHEN, EINWEISUNG } from './schiessstand-logik.js';
+import { closeUiOverlay, openUiOverlay } from '../ui/overlay.js';
 
 const SCHRITTE = ['Einweisung', 'Phase 1', 'Phase 2', 'Auswertung'];
+const OVERLAY_ID = 'schiessstand-dialog';
 const ERGEBNIS_TEXT = {
   treffer: (s) => ZONEN[s.zone]?.label ?? 'Treffer',
   fremdscheibe: () => 'Fremde Scheibe',
@@ -66,6 +68,15 @@ export function createSchiessstandPanel({ onWeiter, onWiederholen }) {
   document.body.append(karte, dialog);
 
   let ausgeblendetFuer = null;
+  let dialogOffen = false;
+
+  function setDialogOffen(offen) {
+    dialog.hidden = !offen;
+    if (offen === dialogOffen) return;
+    dialogOffen = offen;
+    if (offen) openUiOverlay(OVERLAY_ID);
+    else closeUiOverlay(OVERLAY_ID);
+  }
 
   function knopf(text, handler, primaer = true) {
     const b = el('button', primaer ? 'ms-primaer' : '', text);
@@ -80,7 +91,7 @@ export function createSchiessstandPanel({ onWeiter, onWiederholen }) {
     dErgebnis.replaceChildren();
     dAktionen.replaceChildren();
     if (z.zustand === ZUSTAND.EINWEISUNG) {
-      dialog.hidden = false;
+      setDialogOffen(true);
       dialog.dataset.art = 'einweisung';
       dSprecher.textContent =
         rolle === 'Ausbilder'
@@ -94,7 +105,7 @@ export function createSchiessstandPanel({ onWeiter, onWiederholen }) {
     }
     if (z.zustand === ZUSTAND.AUSWERTUNG && ausgeblendetFuer !== z.ergebnis) {
       const e = z.ergebnis;
-      dialog.hidden = false;
+      setDialogOffen(true);
       dialog.dataset.art = e.bestanden ? 'bestanden' : 'nicht-bestanden';
       dSprecher.textContent = rolle === 'Ausbilder' ? 'DEINE AUSWERTUNG ALS AUSBILDER' : 'AUSWERTUNG · WACHTMEISTER BRUNNER';
       dTitel.textContent = e.bestanden ? 'Bestanden' : 'Nicht bestanden';
@@ -117,14 +128,14 @@ export function createSchiessstandPanel({ onWeiter, onWiederholen }) {
           'Schliessen',
           () => {
             ausgeblendetFuer = z.ergebnis;
-            dialog.hidden = true;
+            setDialogOffen(false);
           },
           false,
         ),
       );
       return;
     }
-    dialog.hidden = true;
+    setDialogOffen(false);
     delete dialog.dataset.art;
   }
 

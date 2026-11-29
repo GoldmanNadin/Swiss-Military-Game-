@@ -4,6 +4,12 @@ import { InfantryCameraController } from './src/gameplay/infantry-camera.js';
 import { ShootingSystem } from './src/gameplay/shooting.js';
 import { clearTargets } from './src/gameplay/targets.js';
 import { createCombatHud } from './src/ui/combat-hud.js';
+import { createGameMenu } from './src/ui/game-menu.js';
+import {
+  hasOpenUiOverlay,
+  installOverlayPointerLockGuard,
+  isUiOverlayOpen,
+} from './src/ui/overlay.js';
 import './src/audio/index.js';
 // Schiessstand-Mission (Issue #2)
 import { initSchiessstand } from './src/mission/schiessstand.js';
@@ -21,6 +27,7 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 document.querySelector('#scene').append(renderer.domElement);
+installOverlayPointerLockGuard();
 
 scene.add(new T.HemisphereLight(0xd7eef5, 0x536045, 2.5));
 const sun = new T.DirectionalLight(0xffe9c8, 3);
@@ -86,8 +93,16 @@ box(1, 0.2, 8, 0xe4e5cf, 31, 0.2, 25);
 box(6, 0.2, 1, 0xe4e5cf, 28, 0.2, 25);
 
 // Schiessstand-Mission (#2): Anlage, Zielscheiben (registerTarget), Ablauf und Anzeige
-const schiessstand = initSchiessstand({ scene, camera });
-const tutorial = initTutorial({ scene, camera }); // Tutorial (#12)
+const schiessstand = initSchiessstand({
+  scene,
+  camera,
+  isPaused: () => isUiOverlayOpen('game-menu'),
+});
+const tutorial = initTutorial({
+  scene,
+  camera,
+  isPaused: () => isUiOverlayOpen('game-menu'),
+}); // Tutorial (#12)
 
 const player = new T.Group();
 scene.add(player);
@@ -99,7 +114,7 @@ let hp = 100;
 let score = 0;
 let trained = 0;
 let recon = false;
-let paused = false;
+let paused = true;
 let recruits = [];
 
 function model() {
@@ -130,20 +145,36 @@ function note(text) {
 }
 
 let combatHud;
+let gameMenu;
 const cameraController = new InfantryCameraController({
   camera,
   scene,
   canvas: renderer.domElement,
   player,
+  isPaused: () => hasOpenUiOverlay(),
   onPauseChange(value) {
     paused = value;
-    combatHud?.setPaused(value);
+    if (value && hasOpenUiOverlay()) return;
+    gameMenu?.handlePointerPause(value);
   },
   onPerspectiveChange(firstPerson) {
     combatHud?.setPerspective(firstPerson);
   },
 });
-combatHud = createCombatHud({ onResume: () => cameraController.lock() });
+combatHud = createCombatHud();
+gameMenu = createGameMenu({
+  onResume: () => cameraController.lock(),
+  onPausedChange(value) {
+    paused = value;
+  },
+  onSettingsChange(settings) {
+    cameraController.setLookSettings(settings);
+    const pixelRatios = { niedrig: 1, mittel: 1.5, hoch: 2 };
+    renderer.setPixelRatio(Math.min(devicePixelRatio, pixelRatios[settings.graphicsQuality]));
+    renderer.shadowMap.enabled = settings.graphicsQuality !== 'niedrig';
+  },
+  shouldUsePointerLock: () => role < 2 && !hasOpenUiOverlay(),
+});
 
 const muzzleFlash = new T.PointLight(0xffc56b, 0, 4);
 muzzleFlash.position.set(0.25, -0.2, -1.1);
@@ -166,6 +197,7 @@ function choose(nextRole) {
   model();
   cameraController.setEnabled(role < 2);
   combatHud.setInfantryEnabled(role < 2);
+  gameMenu.setRole(nextRole);
   document.querySelectorAll('nav button').forEach((button, index) => {
     button.classList.toggle('active', index === nextRole);
   });
@@ -228,6 +260,7 @@ reset();
 
 addEventListener('keydown', (event) => {
   if (['Space', 'ArrowUp', 'ArrowDown'].includes(event.code)) event.preventDefault();
+  if (paused) return;
   keys[event.code] = true;
   if (event.code.startsWith('Digit') && +event.key >= 1 && +event.key <= 4) choose(+event.key - 1);
   if (event.code === 'KeyE' && role === 1 && hp > 0) {

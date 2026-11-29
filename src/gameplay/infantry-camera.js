@@ -11,11 +11,20 @@ function isDescendantOf(object, root) {
 }
 
 export class InfantryCameraController {
-  constructor({ camera, scene, canvas, player, onPauseChange, onPerspectiveChange }) {
+  constructor({
+    camera,
+    scene,
+    canvas,
+    player,
+    isPaused = () => false,
+    onPauseChange,
+    onPerspectiveChange,
+  }) {
     this.camera = camera;
     this.scene = scene;
     this.canvas = canvas;
     this.player = player;
+    this.isPaused = isPaused;
     this.onPauseChange = onPauseChange;
     this.onPerspectiveChange = onPerspectiveChange;
     this.enabled = true;
@@ -25,6 +34,8 @@ export class InfantryCameraController {
     this.yaw = player.rotation.y;
     this.pitch = 0;
     this.recoil = 0;
+    this.mouseSensitivity = 1;
+    this.invertY = false;
     this.raycaster = new T.Raycaster();
     this.weapon = this.createPlaceholderWeapon();
 
@@ -63,12 +74,13 @@ export class InfantryCameraController {
     });
     addEventListener('mousemove', (event) => {
       if (!this.enabled || document.pointerLockElement !== this.canvas) return;
-      const sensitivity = 0.002;
+      const sensitivity = 0.002 * this.mouseSensitivity;
       this.yaw -= event.movementX * sensitivity;
-      this.pitch = clamp(this.pitch - event.movementY * sensitivity, -1.35, 1.35);
+      const verticalDirection = this.invertY ? 1 : -1;
+      this.pitch = clamp(this.pitch + event.movementY * sensitivity * verticalDirection, -1.35, 1.35);
     });
     addEventListener('keydown', (event) => {
-      if (!this.enabled || event.repeat) return;
+      if (!this.enabled || this.isPaused() || event.repeat) return;
       if (event.code === 'KeyV') {
         this.firstPerson = !this.firstPerson;
         this.onPerspectiveChange?.(this.firstPerson);
@@ -90,6 +102,11 @@ export class InfantryCameraController {
     this.enabled = enabled;
     this.weapon.visible = enabled && this.firstPerson;
     if (!enabled && document.pointerLockElement === this.canvas) document.exitPointerLock();
+  }
+
+  setLookSettings({ mouseSensitivity, invertY }) {
+    this.mouseSensitivity = mouseSensitivity;
+    this.invertY = invertY;
   }
 
   kick() {

@@ -35,8 +35,9 @@ function hinweis(text) {
  * @param {object} o
  * @param {T.Scene} o.scene
  * @param {T.Camera} o.camera
+ * @param {() => boolean} [o.isPaused]
  */
-export function initTutorial({ scene, camera }) {
+export function initTutorial({ scene, camera, isPaused = () => false }) {
   const markierung = createZielmarkierung({ scene, camera });
   const spieler = new T.Vector3();
   const blick = new T.Vector3();
@@ -102,13 +103,13 @@ export function initTutorial({ scene, camera }) {
   }
 
   addEventListener('keydown', (e) => {
-    if (e.repeat) return;
+    if (e.repeat || isPaused()) return;
     if (e.code === 'Enter' && logik.zustand.zustand === T_ZUSTAND.BRIEFING) beginnen();
     else if (e.code === 'KeyV' && aktuell() === 'perspektive') melde('perspektive');
     else if (e.code === 'Escape' && aktuell() === 'pause') melde('pause');
   });
   addEventListener('pointerdown', (e) => {
-    if (e.button === 2 && aktuell() === 'zielen') melde('zielen');
+    if (!isPaused() && e.button === 2 && aktuell() === 'zielen') melde('zielen');
   });
   // Mit aktiver Mauserfassung erreicht Esc die Seite nicht; die Pause zeigt sich als Freigabe der Maus.
   let erfasst = false;

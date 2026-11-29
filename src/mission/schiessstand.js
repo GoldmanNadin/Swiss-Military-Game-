@@ -33,8 +33,9 @@ function hinweis(text) {
  * @param {object} o
  * @param {T.Scene} o.scene
  * @param {T.Camera} o.camera
+ * @param {() => boolean} [o.isPaused]
  */
-export function initSchiessstand({ scene, camera }) {
+export function initSchiessstand({ scene, camera, isPaused = () => false }) {
   const anlage = createSchiessstandAnlage();
   scene.add(anlage.group);
 
@@ -152,7 +153,7 @@ export function initSchiessstand({ scene, camera }) {
     }
   }
   addEventListener('keydown', (e) => {
-    if (e.code === 'KeyE' && !e.repeat) interagieren();
+    if (e.code === 'KeyE' && !e.repeat && !isPaused()) interagieren();
   });
 
   function naechsterSchritt(z) {

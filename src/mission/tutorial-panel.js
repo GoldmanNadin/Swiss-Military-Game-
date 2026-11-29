@@ -1,6 +1,9 @@
 // Alpenwacht – Tutorial-Anzeige: Briefing, aktueller Schritt mit Taste, Fortschritt und Abschluss.
 import './tutorial.css';
 import { SCHRITTE, BRIEFING, T_ZUSTAND } from './tutorial-logik.js';
+import { closeUiOverlay, openUiOverlay } from '../ui/overlay.js';
+
+const OVERLAY_ID = 'tutorial-briefing';
 
 function el(tag, klasse, text) {
   const e = document.createElement(tag);
@@ -38,10 +41,19 @@ export function createTutorialPanel({ onBeginnen, onUeberspringen }) {
   document.body.append(karte);
 
   let ausblenden = null;
+  let briefingOffen = false;
+
+  function setBriefingOffen(offen) {
+    if (offen === briefingOffen) return;
+    briefingOffen = offen;
+    if (offen) openUiOverlay(OVERLAY_ID);
+    else closeUiOverlay(OVERLAY_ID);
+  }
 
   function render(z, { warnung = '' } = {}) {
     clearTimeout(ausblenden);
     karte.hidden = z.zustand === T_ZUSTAND.INAKTIV;
+    setBriefingOffen(z.zustand === T_ZUSTAND.BRIEFING);
     karte.dataset.zustand = z.zustand;
     punkte.forEach((li, i) => {
       li.className = i < z.erledigt ? 'erledigt' : i === z.erledigt && z.schritt ? 'aktiv' : '';
