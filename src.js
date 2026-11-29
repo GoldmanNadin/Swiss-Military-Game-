@@ -20,6 +20,7 @@ import { istSchiessstandFlaeche } from './src/assets/schiessstand-anlage.js';
 import { initTutorial } from './src/mission/tutorial.js';
 import { on } from './src/core/events.js';
 import { initAusbilderUebung, MISSION_ID as AUSBILDER_ID } from './src/mission/ausbilder-uebung.js';
+import { initZielFiguren } from './src/mission/ziel-figuren.js';
 
 const scene = new T.Scene();
 scene.background = new T.Color('#a6c2c9');
@@ -113,6 +114,10 @@ const ausbilderUebung = initAusbilderUebung({
   anlage: schiessstand.anlage,
   isPaused: () => isUiOverlayOpen('game-menu'),
 }); // Ausbilder-Übung (#15)
+const zielFiguren = initZielFiguren({
+  scene,
+  isPaused: () => isUiOverlayOpen('game-menu'),
+}); // Ziele und Figuren (Konzept 08, #24)
 
 const player = new T.Group();
 scene.add(player);
@@ -126,7 +131,6 @@ let score = 0;
 let trained = 0;
 let recon = false;
 let paused = true;
-let recruits = [];
 
 function model() {
   player.clear();
@@ -247,8 +251,6 @@ scene.add(zone);
 
 function reset() {
   clearTargets();
-  recruits.forEach((object) => scene.remove(object));
-  recruits = [];
   hp = 100;
   score = 0;
   trained = 0;
@@ -261,11 +263,7 @@ function reset() {
   schiessstand.reset();
   tutorial.reset(); // Tutorial (#12): laufendes Tutorial gilt als abgebrochen
   ausbilderUebung.reset(); // Ausbilder-Übung (#15)
-  for (let i = 0; i < 4; i += 1) {
-    const recruit = box(0.8, 1.8, 0.8, 0x728851, -14 - i * 3, 0.9, 4);
-    recruit.userData.done = false;
-    recruits.push(recruit);
-  }
+  zielFiguren.reset(); // Ziele und Figuren (#24): Zustände und Registrierung neu
   choose(0);
   note('Klicke ins Bild für den Mausblick. RMT zielt, LMT feuert, V wechselt die Perspektive.');
 }
@@ -279,15 +277,11 @@ addEventListener('keydown', (event) => {
   keys[event.code] = true;
   if (event.code.startsWith('Digit') && +event.key >= 1 && +event.key <= 4) choose(+event.key - 1);
   if (event.code === 'KeyE' && role === 1 && hp > 0 && !ausbilderUebung.aktiv()) {
-    const recruit = recruits.find(
-      (candidate) => !candidate.userData.done && candidate.position.distanceTo(player.position) < 10,
-    );
-    if (recruit) {
-      recruit.userData.done = true;
-      recruit.material.color.setHex(0xc8e29f);
+    const rekrut = zielFiguren.ausbilden(player.position);
+    if (rekrut) {
       trained += 1;
       score += 25;
-      note(`Rekrut ausgebildet! ${trained}/4 abgeschlossen.`);
+      note(`Rekrut ausgebildet. ${trained}/4 abgeschlossen.`);
     } else {
       note('Gehe näher an die Rekruten vor der Kaserne.');
     }
@@ -360,6 +354,7 @@ function frame(now) {
   schiessstand.update(dt, player.position, names[role]); // Schiessstand (#2)
   tutorial.update(dt, player.position, names[role]); // Tutorial (#12)
   ausbilderUebung.update(dt, player.position, names[role]); // Ausbilder-Übung (#15)
+  zielFiguren.update(dt); // Ziele und Figuren (#24)
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
