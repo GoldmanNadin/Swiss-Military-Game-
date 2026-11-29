@@ -5,9 +5,10 @@ den gemeinsamen Event-Bus in `src/core/events.js`.
 
 ## Ereignisse
 
-- `ui:mission-start` mit `{ missionId: 'schiessstand' }` oder
-  `{ missionId: 'tutorial' }`: Wird ausgelöst, wenn im Hauptmenü
-  **Schiessstand** bzw. **Tutorial** gewählt wird.
+- `ui:mission-start` mit `{ missionId: 'schiessstand' }`,
+  `{ missionId: 'tutorial' }` oder `{ missionId: 'ausbilder-uebung' }`:
+  Wird ausgelöst, wenn im Hauptmenü **Schiessstand**, **Tutorial** bzw.
+  **Ausbilder-Übung** gewählt wird.
 - `ui:return-to-menu` ohne Payload: Wird ausgelöst, wenn eine laufende Sitzung
   über das Pausemenü geordnet verlassen wird. Die Missionslogik kann daraufhin
   ihren Zustand aufräumen oder pausieren.
@@ -29,6 +30,7 @@ Missionsbericht. Technische Abbrüche beim Wechsel oder Neustart
 (`neu_gestartet`, `andere_mission`, `menue`) öffnen keinen zusätzlichen Dialog.
 
 Menüansichten verwenden die Overlay-Ereignisse ebenso wie das
-Schiessstand-Briefing, dessen Auswertung und das Tutorial-Briefing. Mehrere
+Schiessstand-Briefing, dessen Auswertung, das Tutorial-Briefing und der
+Dialog der Ausbilder-Übung (`ausbilder-dialog`). Mehrere
 gleichzeitig sichtbare Overlays werden getrennt verfolgt, damit das Schliessen
 eines Elements nicht versehentlich den Mausblick eines anderen aktiviert.

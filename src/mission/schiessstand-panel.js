@@ -141,9 +141,15 @@ export function createSchiessstandPanel({ onWeiter, onWiederholen }) {
 
   /**
    * @param {object} z Snapshot der Missionslogik
-   * @param {{ rolle: string, naechsterSchritt: string }} kontext
+   * @param {{ rolle: string, naechsterSchritt: string, zurueckgestellt?: boolean }} kontext
    */
-  function render(z, { rolle, naechsterSchritt }) {
+  function render(z, { rolle, naechsterSchritt, zurueckgestellt = false }) {
+    if (zurueckgestellt) {
+      karte.hidden = true;
+      setDialogOffen(false);
+      return;
+    }
+    karte.hidden = false;
     const aktiv = schrittIndex(z);
     schrittEls.forEach((li, i) => {
       li.classList.toggle('aktiv', i === aktiv);

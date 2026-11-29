@@ -16,6 +16,7 @@ import { createSchiessstandLogik, ZUSTAND, ZONEN, SCHUETZENROLLE } from './schie
 import { createSchiessstandPanel } from './schiessstand-panel.js';
 import { createZielmarkierung } from './zielmarkierung.js';
 import { TUTORIAL_ID } from './tutorial-logik.js';
+import { KI_ROLLE, MISSION_ID as AUSBILDER_ID } from './ausbilder-uebung-logik.js';
 
 export const MISSION_ID = 'schiessstand';
 export const EIGENER_STAND = 3;
@@ -50,6 +51,7 @@ export function initSchiessstand({ scene, camera, isPaused = () => false }) {
   const ausbilderPos = new T.Vector3(LAYOUT.ausbilder.x, 0, LAYOUT.ausbilder.z);
   const spieler = new T.Vector3();
   let rolle = SCHUETZENROLLE;
+  let ausbilderAktiv = false;
 
   const amStand = () => Math.abs(spieler.x - stand.x) < 1.4 && Math.abs(spieler.z - stand.z) < 1.6;
   const beimAusbilder = () => Math.hypot(spieler.x - ausbilderPos.x, spieler.z - ausbilderPos.z) < 4;
@@ -123,18 +125,21 @@ export function initSchiessstand({ scene, camera, isPaused = () => false }) {
 
   on('hit:confirmed', (p) => {
     anlage.scheiben.get(p?.targetId)?.zeigeTreffer(p.hitPoint, p.zone);
+    // Schüsse der KI-Rekruten (Ausbilder-Übung) zeichnen nur das Trefferbild.
+    if (p?.shooterRole === KI_ROLLE) return;
     const r = logik.treffer(p, { amStand: amStand() });
     if (r.gewertet) schussMelden(r);
     else ablehnungMelden(r.grund);
   });
   on('shot:missed', (p) => {
+    if (p?.shooterRole === KI_ROLLE) return;
     const r = logik.fehlschuss(p, { amStand: amStand() });
     if (r.gewertet) schussMelden(r);
     else ablehnungMelden(r.grund);
   });
 
   function interagieren() {
-    if (!INFANTERIE.has(rolle)) return;
+    if (ausbilderAktiv || !INFANTERIE.has(rolle)) return;
     const z = logik.zustand;
     if (z.zustand === ZUSTAND.BEREIT && beimAusbilder()) {
       logik.einweisungStarten();
@@ -183,10 +188,17 @@ export function initSchiessstand({ scene, camera, isPaused = () => false }) {
   }
 
   const markierung = createZielmarkierung({ scene, camera });
-  // Während des Tutorials (#12) führt dessen eigene Markierung; keine doppelten Pfeile.
+  // Während Tutorial oder Ausbilder-Übung führt deren eigene Markierung.
   let tutorialAktiv = false;
   on('mission:zustand', (p) => {
     if (p?.missionId === TUTORIAL_ID) tutorialAktiv = !!p.laeuft;
+    if (p?.missionId === AUSBILDER_ID) {
+      const aktiv = !!p.aktiv;
+      if (aktiv !== ausbilderAktiv) {
+        ausbilderAktiv = aktiv;
+        neuZeichnen = true;
+      }
+    }
   });
   let letzterText = '';
   let letzteSekunde = null;
@@ -203,14 +215,14 @@ export function initSchiessstand({ scene, camera, isPaused = () => false }) {
     const zuStand = z.zustand === ZUSTAND.BEREITSCHAFT && rolle === SCHUETZENROLLE;
     const ziel = zuStand ? stand : ausbilderPos;
     const sichtbar =
-      !tutorialAktiv && INFANTERIE.has(rolle) && z.zustand !== ZUSTAND.SCHIESSEN && z.zustand !== ZUSTAND.EINWEISUNG;
+      !tutorialAktiv && !ausbilderAktiv && INFANTERIE.has(rolle) && z.zustand !== ZUSTAND.SCHIESSEN && z.zustand !== ZUSTAND.EINWEISUNG;
     markierung.setZiel(sichtbar ? ziel : null, { ring: zuStand });
     markierung.update(dt, spieler);
 
     const text = naechsterSchritt(z);
     const sekunde = z.restzeit === null ? null : Math.ceil(z.restzeit);
     if (neuZeichnen || text !== letzterText || sekunde !== letzteSekunde || rolle !== letzteRolle) {
-      panel.render(z, { rolle, naechsterSchritt: text });
+      panel.render(z, { rolle, naechsterSchritt: text, zurueckgestellt: ausbilderAktiv });
       neuZeichnen = false;
       letzterText = text;
       letzteSekunde = sekunde;
