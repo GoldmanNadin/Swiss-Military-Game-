@@ -19,7 +19,6 @@ import { initSchiessstand } from './src/mission/schiessstand.js';
 import { istSchiessstandFlaeche } from './src/assets/schiessstand-anlage.js';
 // Tutorial Grundausbildung (Issue #12), Start über ui:mission-start { missionId: 'tutorial' }
 import { initTutorial } from './src/mission/tutorial.js';
-import { on } from './src/core/events.js';
 import { initAusbilderUebung, MISSION_ID as AUSBILDER_ID } from './src/mission/ausbilder-uebung.js';
 
 const scene = new T.Scene();
