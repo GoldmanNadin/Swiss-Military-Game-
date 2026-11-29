@@ -1,0 +1,29 @@
+/* Alpenwacht – Anzeige der Ausbilder-Übung, passend zur Schiessstand-Karte */
+.au-karte[hidden],.au-dialog[hidden]{display:none!important}
+.au-karte{position:absolute;right:24px;bottom:200px;width:320px;padding:16px 18px;background:#122326ed;border:1px solid #ffffff25;border-radius:8px;z-index:5}
+.au-karte.au-feuer{border-color:#c8302b}
+.au-karte h2{margin:4px 0 10px;font-size:16px;font-weight:500}
+.au-schritte{display:flex;gap:4px;margin:0 0 10px;padding:0;list-style:none}
+.au-schritte li{flex:1;padding:5px 0;text-align:center;font-size:10px;letter-spacing:.4px;color:#91a7a0;background:#ffffff08;border:1px solid #ffffff18;border-radius:3px}
+.au-schritte li.erledigt{color:#c6df99;border-color:#c6df9955}
+.au-schritte li.aktiv{color:#182522;background:#c6df99;border-color:#c6df99}
+.au-naechster{margin:0 0 8px;display:grid;gap:3px;font-size:12.5px;line-height:1.45;color:#e3ebdc}
+.au-naechster b{font-size:10px;letter-spacing:2px;color:#afc1b9;font-weight:500}
+.au-tabelle{width:100%;border-collapse:collapse;font-size:12px}
+.au-tabelle th{font-size:10px;letter-spacing:1px;color:#afc1b9;font-weight:500;text-align:left;padding:2px 0}
+.au-tabelle td{padding:4px 4px 4px 0;border-top:1px solid #ffffff14;color:#d6e3dc;vertical-align:top}
+.au-tabelle td:last-child,.au-tabelle th:last-child{text-align:right}
+.au-quote{display:block;color:#afc1b9;font-size:11px}
+.au-ja{color:#c6df99}
+.au-nein{color:#f0a184}
+.au-dialog{position:absolute;top:110px;left:50%;transform:translateX(-50%);width:min(520px,calc(100vw - 680px));min-width:300px;padding:20px 24px;background:#101e21f2;border:1px solid #ffffff30;border-left:4px solid #c6df99;border-radius:8px;box-shadow:0 10px 40px #0006;z-index:25}
+.au-dialog[data-art=nicht-bestanden]{border-left-color:#e0785a}
+.au-dialog h2{margin:6px 0 8px;font-size:22px;font-weight:500}
+.au-dialog[data-art=bestanden] h2{color:#c6df99}
+.au-dialog[data-art=nicht-bestanden] h2{color:#f0a184}
+.au-dialog p{font-size:13px;color:#d6e3dc;margin:0 0 12px}
+.au-aktionen{display:flex;gap:8px;margin-top:12px}
+.au-aktionen button{padding:9px 14px;font-size:12px}
+.au-aktionen .au-primaer{background:#c6df99;color:#182522;border-color:#c6df99}
+@media(max-width:1100px){.au-dialog{width:min(460px,calc(100vw - 40px));top:auto;bottom:240px}}
+@media(max-width:800px){.au-karte{width:210px;right:10px;bottom:auto;top:240px;padding:10px}.au-tabelle{font-size:11px}}

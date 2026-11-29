@@ -18,6 +18,8 @@ import { initSchiessstand } from './src/mission/schiessstand.js';
 import { istSchiessstandFlaeche } from './src/assets/schiessstand-anlage.js';
 // Tutorial Grundausbildung (Issue #12), Start über ui:mission-start { missionId: 'tutorial' }
 import { initTutorial } from './src/mission/tutorial.js';
+import { on } from './src/core/events.js';
+import { initAusbilderUebung, MISSION_ID as AUSBILDER_ID } from './src/mission/ausbilder-uebung.js';
 
 const scene = new T.Scene();
 scene.background = new T.Color('#a6c2c9');
@@ -105,6 +107,12 @@ const tutorial = initTutorial({
   camera,
   isPaused: () => isUiOverlayOpen('game-menu'),
 }); // Tutorial (#12)
+const ausbilderUebung = initAusbilderUebung({
+  scene,
+  camera,
+  anlage: schiessstand.anlage,
+  isPaused: () => isUiOverlayOpen('game-menu'),
+}); // Ausbilder-Übung (#15)
 
 const player = new T.Group();
 scene.add(player);
@@ -206,17 +214,21 @@ function choose(nextRole) {
   document.querySelector('#role').textContent = names[nextRole];
   document.querySelector('#mission').textContent = [
     'Melde dich am Schiessstand und triff die Zielscheiben',
-    'Weise die Rekruten mit E ein',
+    'Leite die Schiessübung: Stellung beziehen, Feuer frei, auswerten',
     'Erkunde das Tal und den Nordpass',
     'Überfliege die goldene Aufklärungszone',
   ][nextRole];
   note([
     'Klick aktiviert den Mausblick. RMT zielt, LMT feuert, V wechselt die Perspektive.',
-    'W/S bewegt, A/D läuft seitwärts. Mit E weist du Rekruten ein.',
+    'Z Stellung beziehen, F Feuer frei, X Feuer einstellen. Start im Hauptmenü unter «Ausbilder-Übung».',
     'W/S fährt, A/D lenkt.',
     'W/S fliegt, A/D lenkt, R/F ändert die Flughöhe.',
   ][nextRole]);
 }
+
+on('ui:mission-start', (payload) => {
+  if (payload?.missionId === AUSBILDER_ID && role !== 1) choose(1);
+});
 
 names.forEach((name, index) => {
   const button = document.createElement('button');
@@ -248,6 +260,7 @@ function reset() {
   // Schiessstand (#2): Zielscheiben schiessstand-ziel-1 … 5 neu registrieren, Übung zurücksetzen
   schiessstand.reset();
   tutorial.reset(); // Tutorial (#12): laufendes Tutorial gilt als abgebrochen
+  ausbilderUebung.reset(); // Ausbilder-Übung (#15)
   for (let i = 0; i < 4; i += 1) {
     const recruit = box(0.8, 1.8, 0.8, 0x728851, -14 - i * 3, 0.9, 4);
     recruit.userData.done = false;
@@ -265,7 +278,7 @@ addEventListener('keydown', (event) => {
   if (paused) return;
   keys[event.code] = true;
   if (event.code.startsWith('Digit') && +event.key >= 1 && +event.key <= 4) choose(+event.key - 1);
-  if (event.code === 'KeyE' && role === 1 && hp > 0) {
+  if (event.code === 'KeyE' && role === 1 && hp > 0 && !ausbilderUebung.aktiv()) {
     const recruit = recruits.find(
       (candidate) => !candidate.userData.done && candidate.position.distanceTo(player.position) < 10,
     );
@@ -346,6 +359,7 @@ function frame(now) {
   document.querySelector('#progress').textContent = `Ausbildung ${trained}/4 · Aufklärung ${recon ? '✓' : 'offen'}`;
   schiessstand.update(dt, player.position, names[role]); // Schiessstand (#2)
   tutorial.update(dt, player.position, names[role]); // Tutorial (#12)
+  ausbilderUebung.update(dt, player.position, names[role]); // Ausbilder-Übung (#15)
   renderer.render(scene, camera);
 }
 requestAnimationFrame(frame);
