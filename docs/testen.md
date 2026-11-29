@@ -47,7 +47,7 @@ Konsolenfehler werden nicht ausgefiltert. Im geprüften Prototyp trat keiner auf
 Bei Push und Pull Request nach `main` führt `.github/workflows/ci.yml` aus:
 
 1. `npm ci` unter Node.js 22, mit npm-Cache
-2. `npm test` (inkl. Treffer-Regression)
+2. `npm test` (inkl. Treffer-Regression und Ein-/Aussteigen)
 3. `npm run build`
 4. Installation von Chromium inklusive Systembibliotheken
 5. `npm run test:smoke`

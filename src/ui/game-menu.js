@@ -12,6 +12,9 @@ const CONTROL_GROUPS = {
       ['LMT', 'Feuern'],
       ['RMT', 'Zielen'],
       ['E', 'Interagieren / Ausbilden'],
+      ['Z', 'Stellung beziehen'],
+      ['F', 'Einsteigen / Feuer frei'],
+      ['X', 'Feuer einstellen'],
       ['V', 'Ego- / Third-Person'],
       ['1–4', 'Rolle wechseln'],
       ['Esc', 'Pause'],
@@ -22,7 +25,8 @@ const CONTROL_GROUPS = {
     entries: [
       ['W / S', 'Vorwärts / Rückwärts'],
       ['A / D', 'Lenken'],
-      ['1–4', 'Rolle wechseln'],
+      ['F', 'Aussteigen im Stillstand'],
+      ['1–4', 'Rollenwechsel zu Fuss'],
       ['Esc', 'Pause'],
     ],
   },
@@ -32,17 +36,18 @@ const CONTROL_GROUPS = {
       ['W / S', 'Vorwärts / Rückwärts'],
       ['A / D', 'Drehen'],
       ['R / F', 'Steigen / Sinken'],
-      ['1–4', 'Rolle wechseln'],
+      ['F', 'Aussteigen nach der Landung'],
+      ['1–4', 'Rollenwechsel zu Fuss'],
       ['Esc', 'Pause'],
     ],
   },
 };
 
 const ROLE_HINTS = [
-  [['W A S D', 'Bewegen'], ['Maus', 'Blick'], ['LMT / RMT', 'Feuern / Zielen'], ['V', 'Perspektive'], ['Esc', 'Pause']],
-  [['W A S D', 'Bewegen'], ['Z', 'Stellung'], ['F', 'Feuer frei'], ['X', 'Feuer ein'], ['Esc', 'Pause']],
-  [['W / S', 'Fahren'], ['A / D', 'Lenken'], ['1–4', 'Rolle'], ['Esc', 'Pause']],
-  [['W / S', 'Fliegen'], ['A / D', 'Drehen'], ['R / F', 'Höhe'], ['1–4', 'Rolle'], ['Esc', 'Pause']],
+  [['W A S D', 'Bewegen'], ['Maus', 'Blick'], ['LMT / RMT', 'Feuern / Zielen'], ['F', 'Einsteigen'], ['V', 'Perspektive'], ['Esc', 'Pause']],
+  [['W A S D', 'Bewegen'], ['Z', 'Stellung'], ['F', 'Feuer frei'], ['X', 'Feuer ein'], ['F', 'Einsteigen'], ['Esc', 'Pause']],
+  [['W / S', 'Fahren'], ['A / D', 'Lenken'], ['F', 'Aussteigen'], ['Esc', 'Pause']],
+  [['W / S', 'Fliegen'], ['A / D', 'Drehen'], ['R / F', 'Höhe'], ['F', 'Aussteigen'], ['Esc', 'Pause']],
 ];
 
 const ROLE_GROUPS = ['infanterie', 'infanterie', 'fahrzeug', 'helikopter'];

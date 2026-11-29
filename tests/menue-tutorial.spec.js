@@ -93,7 +93,8 @@ async function probeMoveKey(page, dx, dz) {
  * nichts bewegen. Deshalb wird eine leere Runde nicht als Abbruch gewertet.
  */
 async function walkTo(page, x, z, radius) {
-  const deadline = Date.now() + 35_000;
+  // Kurze Tastenpulse nach dem Umschauen. 35 s reichen nicht immer bis zum Ausbilder.
+  const deadline = Date.now() + 55_000;
   let key = null;
   try {
     while (Date.now() < deadline) {

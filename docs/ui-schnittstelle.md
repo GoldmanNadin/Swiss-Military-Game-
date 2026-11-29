@@ -23,6 +23,12 @@ den gemeinsamen Event-Bus in `src/core/events.js`.
 - `ui:overlay-close` mit `{ id }`: Das UI-Element wurde geschlossen. Dadurch
   wird Pointer Lock bewusst **nicht** automatisch aktiviert; die erneute
   Sperre erfolgt erst durch einen Klick beim Zurückkehren ins Spiel.
+- `vehicle:entered` mit `{ vehicleId, typ }`: Die Figur ist in ein stehendes
+  Fahrzeug oder einen gelandeten Helikopter gestiegen. `typ` ist `fahrzeug`
+  oder `helikopter`.
+- `vehicle:exited` mit `{ vehicleId, typ }`: Die Figur ist an einem freien
+  Platz wieder ausgestiegen. Einzelheiten in
+  [ein-aussteigen.md](ein-aussteigen.md).
 
 Das UI bewertet keine Mission und setzt keine Missionsphase. Die Missionslogik
 sendet `mission:completed` bzw. `mission:aborted`; das UI zeigt daraufhin einen
@@ -36,5 +42,6 @@ gleichzeitig sichtbare Overlays werden getrennt verfolgt, damit das Schliessen
 eines Elements nicht versehentlich den Mausblick eines anderen aktiviert.
 
 Gewehr, Ego-Ansicht und das Fadenkreuz der Third-Person-Ansicht stehen in
-[waffe-kamera.md](waffe-kamera.md). Die Overlay-Regeln oben gelten dafür
-unverändert.
+[waffe-kamera.md](waffe-kamera.md). Ein- und Aussteigen mit `vehicle:entered`
+und `vehicle:exited` steht in [ein-aussteigen.md](ein-aussteigen.md). Die
+Overlay-Regeln oben gelten dafür unverändert.
