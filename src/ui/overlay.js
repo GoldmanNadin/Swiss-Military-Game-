@@ -8,7 +8,7 @@ export function openUiOverlay(id) {
 }
 
 export function closeUiOverlay(id) {
-  openOverlays.delete(id);
+  if (!openOverlays.delete(id)) return;
   emit('ui:overlay-close', { id });
 }
 
